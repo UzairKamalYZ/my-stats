@@ -1,0 +1,16 @@
+services:
+  my-stats:
+    build: .
+    restart: unless-stopped
+    environment:
+      EXPENSES_DB: /data/expenses/expenses.db
+    volumes:
+      # The folder (not just the file) so SQLite sees the WAL/-shm files of the live ledger.
+      # The app opens the database with mode=ro and never writes to it.
+      - ${EXPENSES_DIR:-/home/uk/.local/share/uk-agents/expenses}:/data/expenses
+    networks: [web]
+    # no "ports:" — reachable only through Caddy (~/apps/proxy), port 8081
+
+networks:
+  web:
+    external: true
