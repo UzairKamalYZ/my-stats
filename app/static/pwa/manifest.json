@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "KamTech DB",
-  "short_name": "DB",
+  "short_name": "KamTech",
   "description": "mini-me: personal dashboard by KamTech Solutions",
   "start_url": "/",
   "scope": "/",
