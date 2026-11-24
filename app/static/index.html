@@ -3,71 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>my-stats</title>
+<title>my-stats · KamTech Solutions</title>
+<link rel="icon" type="image/png" href="static/logo.png">
+<link rel="preload" href="static/fonts/manrope-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="static/fonts/sora-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Brand: kamtechsolutions.eu — Manrope (text), Sora (display), indigo primary oklch(58.5% .233 277) */
+@font-face { font-family: Manrope; font-weight: 400; font-display: swap; src: url(static/fonts/manrope-latin-400.woff2) format("woff2"); }
+@font-face { font-family: Manrope; font-weight: 500; font-display: swap; src: url(static/fonts/manrope-latin-500.woff2) format("woff2"); }
+@font-face { font-family: Manrope; font-weight: 600; font-display: swap; src: url(static/fonts/manrope-latin-600.woff2) format("woff2"); }
+@font-face { font-family: Sora; font-weight: 600; font-display: swap; src: url(static/fonts/sora-latin-600.woff2) format("woff2"); }
+@font-face { font-family: Sora; font-weight: 700; font-display: swap; src: url(static/fonts/sora-latin-700.woff2) format("woff2"); }
 :root {
   color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink-1: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11,11,11,0.10);
-  --series-1: #2a78d6;
-  --critical: #c4302b;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-display: "Sora", system-ui, sans-serif;
+  --page: #fbfbfc;           /* --background */
+  --surface: #ffffff;        /* --card */
+  --soft: #eef2ff;           /* --surface (hover / active wash) */
+  --ink-1: #1e1a4d;          /* --foreground */
+  --ink-2: #5a6086;          /* --muted-foreground */
+  --muted: #5a6086;
+  --grid: #e0e4f6;           /* --border */
+  --axis: #c6cbe6;
+  --border: #e0e4f6;
+  --primary: #615fff;
+  --on-primary: #fbfbfc;
+  --series-1: #615fff;       /* brand primary, 4.6:1 on card */
+  --critical: #e62b34;
+  --header-bg: rgba(251,251,252,.8);
+  --shadow: 0 1px 2px rgba(30,26,77,.05), 0 8px 24px -12px rgba(30,26,77,.18);
+  --logo-plate: transparent;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --ink-1: #f0efec;
-    --ink-2: #c3c2b7;
-    --muted: #898781;
-    --grid: #2c2c2a;
-    --axis: #383835;
-    --border: rgba(255,255,255,0.10);
-    --series-1: #3987e5;
-    --critical: #e66767;
+    --page: #0c0c24; --surface: #141433; --soft: #232546;
+    --ink-1: #eff1fa; --ink-2: #9da3be; --muted: #9da3be;
+    --grid: rgba(255,255,255,.08); --axis: rgba(255,255,255,.18); --border: rgba(255,255,255,.12);
+    --primary: #7b84ff; --on-primary: #0f0f2b; --series-1: #7b84ff; --critical: #f14d4c;
+    --header-bg: rgba(12,12,36,.8);
+    --shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 24px -12px rgba(0,0,0,.5);
+    --logo-plate: #ffffff;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d; --surface: #1a1a19; --ink-1: #f0efec; --ink-2: #c3c2b7;
-  --muted: #898781; --grid: #2c2c2a; --axis: #383835;
-  --border: rgba(255,255,255,0.10); --series-1: #3987e5; --critical: #e66767;
+  --page: #0c0c24; --surface: #141433; --soft: #232546;
+  --ink-1: #eff1fa; --ink-2: #9da3be; --muted: #9da3be;
+  --grid: rgba(255,255,255,.08); --axis: rgba(255,255,255,.18); --border: rgba(255,255,255,.12);
+  --primary: #7b84ff; --on-primary: #0f0f2b; --series-1: #7b84ff; --critical: #f14d4c;
+  --header-bg: rgba(12,12,36,.8);
+  --shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 24px -12px rgba(0,0,0,.5);
+  --logo-plate: #ffffff;
 }
 * { box-sizing: border-box; }
+html { scroll-padding-top: 80px; }
 body {
   margin: 0; background: var(--page); color: var(--ink-1);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 14px/1.5 var(--font-sans);
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
-header {
-  max-width: 1100px; margin: 0 auto; padding: 24px 16px 8px;
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+.container { max-width: 1200px; margin-inline: auto; padding-inline: 1.5rem; }
+@media (max-width: 480px) { .container { padding-inline: 16px; } }
+
+/* Header — sticky, translucent, blurred, hairline bottom border (as on kamtechsolutions.eu) */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--header-bg); border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
-h1 { font-size: 20px; margin: 0; }
-header .meta { color: var(--muted); font-size: 12px; }
-header button {
-  font: inherit; font-size: 12px; color: var(--ink-2); background: var(--surface);
-  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+.site-header .container { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink-1); }
+.brand img { height: 44px; width: auto; display: block; background: var(--logo-plate); border-radius: 8px; padding: 2px 4px; transition: transform .2s; }
+.brand:hover img { transform: scale(1.03); }
+.brand .app { font-family: var(--font-display); font-weight: 600; font-size: 15px; padding-left: 12px; border-left: 1px solid var(--border); }
+.site-nav { display: flex; align-items: center; gap: 4px; flex: 1; }
+.site-nav a {
+  border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 500;
+  color: var(--ink-2); text-decoration: none; transition: background .15s, color .15s;
 }
-main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 40px; display: grid; gap: 24px; }
-section.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-section.stat > h2 { margin: 0; font-size: 16px; }
-section.stat > .desc { color: var(--ink-2); font-size: 12px; margin: 2px 0 16px; }
+.site-nav a:hover, .site-nav a.active { background: var(--soft); color: var(--ink-1); }
+.actions { display: flex; align-items: center; gap: 12px; }
+.meta { color: var(--muted); font-size: 12px; }
+.btn-primary {
+  font: 500 14px var(--font-sans); color: var(--on-primary); background: var(--primary);
+  border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer;
+  box-shadow: var(--shadow); transition: transform .15s;
+}
+.btn-primary:hover { transform: translateY(-2px); }
+.btn-primary:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .site-nav, .meta, .brand .app { display: none; }
+}
+
+.page-title { padding-top: 32px; padding-bottom: 8px; }
+.page-title h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; letter-spacing: -0.02em; margin: 0; }
+.page-title p { color: var(--ink-2); margin: 4px 0 0; }
+main { padding-top: 16px; padding-bottom: 48px; display: grid; gap: 24px; }
+section.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+section.stat > h2 { font-family: var(--font-display); font-weight: 600; margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+section.stat > .desc { color: var(--ink-2); font-size: 13px; margin: 2px 0 18px; }
 .error { color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
 .error::before { content: "⚠"; color: var(--critical); font-weight: 700; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
-.tile { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-.tile .label { color: var(--ink-2); font-size: 12px; }
-.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.tile { background: var(--soft); border-radius: 12px; padding: 14px 16px; }
+.tile .label { color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.tile .value { font-family: var(--font-display); font-size: 26px; font-weight: 600; margin-top: 2px; letter-spacing: -0.01em; }
 .tile .note { color: var(--muted); font-size: 12px; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; }
-.chart h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; color: var(--ink-1); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px; }
+.chart h3 { font-family: var(--font-display); font-size: 14px; font-weight: 600; margin: 0 0 10px; color: var(--ink-1); }
 .chart .plot { position: relative; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart .empty { color: var(--muted); padding: 24px 0; }
@@ -76,35 +122,48 @@ section.stat > .desc { color: var(--ink-2); font-size: 12px; margin: 2px 0 16px;
 .hit:hover + .bar, .bar.on { opacity: .8; }
 .gridline { stroke: var(--grid); stroke-width: 1; }
 .baseline { stroke: var(--axis); stroke-width: 1; }
-.tick { fill: var(--muted); font-size: 11px; }
-.hrows { display: grid; grid-template-columns: minmax(70px, max-content) 1fr max-content; gap: 6px 10px; align-items: center; }
+.tick { fill: var(--muted); font-size: 11px; font-family: var(--font-sans); }
+.hrows { display: grid; grid-template-columns: minmax(70px, max-content) 1fr max-content; gap: 8px 10px; align-items: center; }
 .hrows .name { color: var(--ink-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
 .hrows .track { height: 14px; }
 .hrows .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
 .hrows .val { font-size: 12px; color: var(--ink-1); text-align: right; }
-.hrows .row-hit { display: contents; }
 .tip {
   position: absolute; pointer-events: none; background: var(--surface); color: var(--ink-1);
-  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; transform: translate(-50%, -100%);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px;
+  box-shadow: var(--shadow); white-space: nowrap; transform: translate(-50%, -100%);
   display: none; z-index: 2;
 }
 .tip b { font-weight: 600; }
 .tip .k { color: var(--ink-2); }
-details { margin-top: 8px; }
-summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+details { margin-top: 10px; }
+summary { color: var(--ink-2); font-size: 12px; cursor: pointer; }
 table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
-th, td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--grid); }
+th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink-2); font-weight: 600; }
 td.num, th.num { text-align: right; }
-.foot { color: var(--muted); font-size: 12px; margin-top: 14px; }
+.foot { color: var(--muted); font-size: 12px; margin-top: 16px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>my-stats</h1>
-  <div><span class="meta" id="updated"></span> <button id="refresh" type="button">Refresh</button></div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="./" aria-label="my-stats home">
+      <img src="static/logo.png" alt="KamTech Solutions" width="72" height="44">
+      <span class="app">my-stats</span>
+    </a>
+    <nav class="site-nav" id="nav" aria-label="Sections"></nav>
+    <div class="actions">
+      <span class="meta" id="updated"></span>
+      <button class="btn-primary" id="refresh" type="button">Refresh</button>
+    </div>
+  </div>
 </header>
-<main id="main"></main>
+<div class="container page-title">
+  <h1>Dashboard</h1>
+  <p>Personal stats, updated live.</p>
+</div>
+<main id="main" class="container"></main>
 
 <script>
 const REFRESH_MS = 60_000;
@@ -237,6 +296,9 @@ async function load() {
         sec.className = "stat"; sec.id = "stat-" + s.id;
         sec.innerHTML = `<h2>${esc(s.title)}</h2><div class="desc">Loading…</div>`;
         main.appendChild(sec);
+        const a = document.createElement("a");
+        a.href = "#stat-" + s.id; a.textContent = s.title;
+        document.getElementById("nav").appendChild(a);
       }
       fetch("api/stats/" + encodeURIComponent(s.id))
         .then(r => r.json()).then(d => renderStat(sec, d))
