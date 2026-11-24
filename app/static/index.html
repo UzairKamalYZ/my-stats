@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>my-stats · KamTech Solutions</title>
+<title>mini-me · KamTech Solutions</title>
 <link rel="icon" type="image/png" href="static/logo.png">
 <link rel="preload" href="static/fonts/manrope-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="static/fonts/sora-latin-700.woff2" as="font" type="font/woff2" crossorigin>
@@ -79,9 +79,9 @@ body {
 .brand img { height: 44px; width: auto; display: block; background: var(--logo-plate); border-radius: 8px; padding: 2px 4px; transition: transform .2s; }
 .brand:hover img { transform: scale(1.03); }
 .brand .app { font-family: var(--font-display); font-weight: 600; font-size: 15px; padding-left: 12px; border-left: 1px solid var(--border); }
-.site-nav { display: flex; align-items: center; gap: 4px; flex: 1; }
+.site-nav { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .site-nav a {
-  border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 500;
+  border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 500; white-space: nowrap;
   color: var(--ink-2); text-decoration: none; transition: background .15s, color .15s;
 }
 .site-nav a:hover, .site-nav a.active { background: var(--soft); color: var(--ink-1); }
@@ -95,12 +95,52 @@ body {
 .btn-primary:hover { transform: translateY(-2px); }
 .btn-primary:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 760px) {
-  .site-nav, .meta, .brand .app { display: none; }
+  .meta, .brand .app { display: none; }
+  .brand img { height: 36px; width: auto; }
+  .site-header .container { gap: 8px; }
+  .site-nav a { padding: 8px 10px; }
+  .btn-primary { padding: 8px 12px; }
 }
 
 .page-title { padding-top: 32px; padding-bottom: 8px; }
 .page-title h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; letter-spacing: -0.02em; margin: 0; }
 .page-title p { color: var(--ink-2); margin: 4px 0 0; }
+[hidden] { display: none !important; }
+/* Landing page: one clickable card per tab */
+.home { padding-top: 8px; padding-bottom: 48px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 16px; }
+.card {
+  position: relative; display: flex; flex-direction: column; gap: 14px; min-height: 210px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+  color: var(--ink-1); text-decoration: none; box-shadow: var(--shadow);
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+.card:hover { transform: translateY(-3px); border-color: var(--primary); }
+.card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.card .icon {
+  width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--soft); color: var(--primary);
+}
+.card .icon svg { width: 22px; height: 22px; }
+.card .card-title { font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; display: block; }
+.card .card-desc { color: var(--ink-2); font-size: 13px; display: block; margin-top: 2px; }
+.card .teaser { margin-top: auto; display: block; min-height: 44px; }
+.card .t-label { color: var(--muted); font-size: 12px; display: block; }
+.card .t-value { font-family: var(--font-display); font-weight: 600; font-size: 22px; display: block; }
+.card .t-value.pending { color: var(--muted); font-size: 14px; font-family: var(--font-sans); font-weight: 500; }
+.card .go {
+  position: absolute; top: 22px; right: 22px; display: inline-flex; align-items: center; gap: 4px;
+  color: var(--ink-2); font-size: 13px; font-weight: 500; transition: color .2s, gap .2s;
+}
+.card .go svg { width: 16px; height: 16px; }
+.card:hover .go { color: var(--primary); gap: 8px; }
+/* Embedded tabs (other apps proxied by Caddy on this origin) fill the space under the header */
+/* External apps: links that take you to the other site, marked with ↗ in the nav and on their card */
+.site-nav a.ext { display: inline-flex; align-items: center; gap: 4px; }
+.ext-icon { width: 14px; height: 14px; flex: none; opacity: .75; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.card .t-value.small { font-size: 15px; }
+iframe.embed { display: block; width: 100%; height: calc(100dvh - 65px); border: 0; background: var(--page); }
 main { padding-top: 16px; padding-bottom: 48px; display: grid; gap: 24px; }
 section.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
 section.stat > h2 { font-family: var(--font-display); font-weight: 600; margin: 0; font-size: 18px; letter-spacing: -0.01em; }
@@ -148,11 +188,11 @@ td.num, th.num { text-align: right; }
 <body>
 <header class="site-header">
   <div class="container">
-    <a class="brand" href="./" aria-label="my-stats home">
+    <a class="brand" href="#" aria-label="mini-me home">
       <img src="static/logo.png" alt="KamTech Solutions" width="72" height="44">
-      <span class="app">my-stats</span>
+      <span class="app">mini-me</span>
     </a>
-    <nav class="site-nav" id="nav" aria-label="Sections"></nav>
+    <nav class="site-nav" id="nav" aria-label="Sections"><a href="#home" data-tab="home">Home</a></nav>
     <div class="actions">
       <span class="meta" id="updated"></span>
       <button class="btn-primary" id="refresh" type="button">Refresh</button>
@@ -160,10 +200,14 @@ td.num, th.num { text-align: right; }
   </div>
 </header>
 <div class="container page-title">
-  <h1>Dashboard</h1>
-  <p>Personal stats, updated live.</p>
+  <h1 id="greeting">Welcome</h1>
+  <p id="today"></p>
 </div>
+<section id="home" class="container home" aria-labelledby="greeting">
+  <div class="cards" id="cards"></div>
+</section>
 <main id="main" class="container"></main>
+<div id="embeds"></div>
 
 <script>
 const REFRESH_MS = 60_000;
@@ -293,18 +337,25 @@ async function load() {
       let sec = document.getElementById("stat-" + s.id);
       if (!sec) {
         sec = document.createElement("section");
-        sec.className = "stat"; sec.id = "stat-" + s.id;
+        sec.className = "stat"; sec.id = "stat-" + s.id; sec.hidden = true;
         sec.innerHTML = `<h2>${esc(s.title)}</h2><div class="desc">Loading…</div>`;
         main.appendChild(sec);
         const a = document.createElement("a");
-        a.href = "#stat-" + s.id; a.textContent = s.title;
-        document.getElementById("nav").appendChild(a);
+        a.href = "#" + s.id; a.textContent = s.title; a.dataset.tab = s.id;
+        document.getElementById("nav").insertBefore(a, document.querySelector("#nav [data-embed]"));
+        document.getElementById("cards").insertBefore(makeCard(s), document.querySelector("#cards [data-embed]"));
       }
       fetch("api/stats/" + encodeURIComponent(s.id))
-        .then(r => r.json()).then(d => renderStat(sec, d))
+        .then(r => r.json()).then(d => {
+          renderStat(sec, d);
+          const t = d.ok && d.tiles?.[0];
+          setTeaser(s.id, t ? t.label.split(" · ")[0] : "", t ? fmt(t.value, t.format) : "Unavailable");
+        })
         .catch(() => renderStat(sec, { ...s, ok: false, error: "Could not reach the server." }));
     }
     document.getElementById("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+    loadTeasers();
+    showTab();
   } catch {
     document.getElementById("updated").textContent = "Server unreachable — retrying";
   }
@@ -315,6 +366,123 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => document.querySelectorAll("section.stat").forEach(drawCharts), 150);
 });
+// Tabs: one per stat module (#<id>), then the embedded apps below. Each embed is served by
+// Caddy on this same origin (~/apps/proxy/Caddyfile) and loaded the first time its tab opens.
+const EMBEDS = [
+  { id: "system", title: "System", src: "system/", label: "System — live server stats (sysdash)",
+    desc: "Live CPU, memory, disks and network of this server",
+    teaser: async () => {
+      const d = await (await fetch("system/api/stats", { cache: "no-store" })).json();
+      return ["Right now", `CPU ${Math.round(d.cpu.percent)}% · RAM ${Math.round(d.memory.percent)}%`];
+    } },
+  { id: "agents", title: "Agents", src: "agents/", label: "Agents — uk-agents chat (Streamlit)",
+    desc: "Chat with your agents: expenses, mail, stocks and more",
+    teaser: async () => {
+      const r = await fetch("agents/_stcore/health", { cache: "no-store" });
+      return ["Status", r.ok ? "Online" : "Offline"];
+    } },
+  // External apps (other hosts): not embedded — the link takes you to that site, marked with ↗.
+  { id: "fill-sign", title: "Fill & Sign", src: "https://pdf.kamtechsolutions.eu/", external: true,
+    label: "Fill & Sign — fill in and sign PDFs", desc: "Fill in and sign PDF documents",
+    teaser: async () => ["Takes you to", "pdf.kamtechsolutions.eu"] },
+  { id: "invomail", title: "InvoMail", src: "https://invo.kamtechsolutions.eu/", external: true,
+    label: "InvoMail", desc: "Your InvoMail app",
+    teaser: async () => ["Takes you to", "invo.kamtechsolutions.eu"] },
+];
+
+// Icons for the landing cards (24×24 stroke icons); unknown ids get the chart icon.
+const ICONS = {
+  expenses: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  system: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+  "fill-sign": '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 17c1.5-2 2.5-2 3 0s1.5 2 3 0 2-1 2-1"/>',
+  invomail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  agents: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/>',
+};
+const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] || ICONS.chart}</svg>`;
+const EXT = '<svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+const LEAVES = url => `<span class="sr-only"> (goes to ${esc(new URL(url).host)})</span>`;
+// Turn a link into one that takes you to another site, and say so (tooltip + screen readers).
+function external(a, url) {
+  a.href = url; a.title = "Goes to " + new URL(url).host;
+}
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+function makeCard(t) {
+  const a = document.createElement("a");
+  a.className = "card"; a.href = "#" + t.id; a.dataset.card = t.id;
+  if (t.external) external(a, t.src);
+  a.innerHTML = `<span class="icon">${svgIcon(t.id)}</span>
+    <span><span class="card-title">${esc(t.title)}</span><span class="card-desc">${esc(t.desc || t.description || "")}</span></span>
+    <span class="teaser"><span class="t-label"></span><span class="t-value pending">Loading…</span></span>
+    <span class="go">${t.external ? `Go to site ${EXT}${LEAVES(t.src)}` : `Open ${ARROW}`}</span>`;
+  return a;
+}
+function setTeaser(id, label, value) {
+  const c = document.querySelector(`#cards [data-card="${id}"]`); if (!c) return;
+  c.querySelector(".t-label").textContent = label;
+  const v = c.querySelector(".t-value");
+  v.textContent = value; v.classList.toggle("pending", value === "Unavailable");
+  v.classList.toggle("small", value.length > 16);
+}
+function loadTeasers() {
+  for (const e of EMBEDS) {
+    e.teaser().then(([l, v]) => setTeaser(e.id, l, v)).catch(() => setTeaser(e.id, "", "Unavailable"));
+  }
+}
+function greet() {
+  const h = new Date().getHours();
+  document.getElementById("greeting").textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  document.getElementById("today").textContent =
+    new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + " · where to?";
+}
+function addEmbedTabs() {
+  for (const e of EMBEDS) {
+    const a = document.createElement("a");
+    a.dataset.embed = "";
+    if (e.external) {
+      external(a, e.src); a.className = "ext";
+      a.innerHTML = `${esc(e.title)}${EXT}${LEAVES(e.src)}`;
+    } else {
+      a.href = "#" + e.id; a.textContent = e.title; a.dataset.tab = e.id;
+    }
+    document.getElementById("nav").appendChild(a);
+    const card = makeCard(e); card.dataset.embed = "";
+    document.getElementById("cards").appendChild(card);
+    if (e.external) continue;
+    const f = document.createElement("iframe");
+    f.className = "embed"; f.id = "panel-" + e.id; f.title = e.label; f.hidden = true;
+    f.allow = "clipboard-read; clipboard-write; fullscreen";
+    document.getElementById("embeds").appendChild(f);
+  }
+}
+function showTab() {
+  const tabs = [...document.querySelectorAll("#nav [data-tab]")].map(a => a.dataset.tab);
+  let cur = location.hash.slice(1);
+  if (!tabs.includes(cur)) cur = tabs[0];
+  const embed = EMBEDS.find(e => e.id === cur), home = cur === "home";
+  document.querySelectorAll("#nav [data-tab]").forEach(a => {
+    a.classList.toggle("active", a.dataset.tab === cur);
+    if (a.dataset.tab === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("section.stat").forEach(sec => { sec.hidden = sec.id !== "stat-" + cur; });
+  document.querySelector(".page-title").hidden = !home;
+  document.getElementById("home").hidden = !home;
+  document.getElementById("main").hidden = !!embed || home;
+  document.querySelector(".meta").style.visibility = embed ? "hidden" : "";
+  document.getElementById("refresh").hidden = !!embed;
+  for (const e of EMBEDS.filter(e => !e.external)) {
+    const f = document.getElementById("panel-" + e.id);
+    f.hidden = e !== embed;
+    if (e === embed && !f.src) f.src = e.src;
+  }
+  if (!embed && !home) document.querySelectorAll("section.stat:not([hidden])").forEach(drawCharts);
+  if (home) greet();
+}
+window.addEventListener("hashchange", () => { showTab(); window.scrollTo(0, 0); });
+addEmbedTabs();
+greet();
+showTab();
 document.getElementById("refresh").addEventListener("click", load);
 load();
 setInterval(load, REFRESH_MS);

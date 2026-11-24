@@ -71,7 +71,7 @@ def test_api(ledger, monkeypatch):
     d = c.get("/api/stats/expenses").json()
     assert d["ok"] and len(d["charts"]) == 2
     assert c.get("/api/stats/nope").status_code == 404
-    assert "my-stats" in c.get("/").text
+    assert "mini-me" in c.get("/").text
 
 
 def test_api_reports_missing_db(tmp_path, monkeypatch):

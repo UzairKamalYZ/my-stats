@@ -7,6 +7,22 @@ A personal dashboard. Each section is a **stat module**; the first one is
 - Stack: FastAPI + a single static page (no JS libraries, hand-drawn SVG charts,
   light/dark), refreshes every 60 s.
 
+## Tabs
+
+One tab per stat module (`#expenses`, …), then embedded apps (`EMBEDS` in
+`app/static/index.html`). Caddy serves each embed on the same origin
+(`~/apps/proxy/Caddyfile`), so there are no Cloudflare Access or framing issues:
+
+| Tab | Path | App |
+|---|---|---|
+| System (`#system`) | `/system/` | [sysdash](../../sysdash), native on :8087; listens on docker0 `172.17.0.1` for this (`SYSDASH_EXTRA_HOSTS` in its systemd unit) |
+| Agents (`#agents`) | `/agents/` | uk-agents Streamlit UI, native on :8501 (systemd user service `uk-agents`) |
+| Fill & Sign | https://pdf.kamtechsolutions.eu | external: the link goes to the site (↗) |
+| InvoMail | https://invo.kamtechsolutions.eu | external: the link goes to the site (↗), behind Cloudflare Access |
+
+External apps (`external: true`) need only the `EMBEDS` entry. For an app on this host: a `handle_path /<name>/*` block in the Caddyfile (restart Caddy, the file is
+bind-mounted) and one entry in `EMBEDS`. The app must use relative URLs to work under a prefix.
+
 ## Expenses
 
 Reads `expenses.db` (default `~/.local/share/uk-agents/expenses/expenses.db`,

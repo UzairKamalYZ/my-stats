@@ -14,7 +14,7 @@ log = logging.getLogger("my-stats")
 STATIC = Path(__file__).parent / "static"
 _BY_ID = {s.id: s for s in REGISTRY}
 
-app = FastAPI(title="my-stats")
+app = FastAPI(title="mini-me")
 
 
 @app.get("/api/stats")
