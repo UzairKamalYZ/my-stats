@@ -136,16 +136,40 @@ body {
 .btn-primary.spinning svg { animation: spin .8s linear infinite; }
 .btn-primary:disabled { cursor: progress; opacity: .85; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.btn-primary:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Menu button: only shown on phones, where the tabs collapse into a dropdown */
+.menu-btn {
+  display: none; align-items: center; gap: 6px; font: 500 14px var(--font-sans); color: var(--ink-1);
+  background: var(--soft); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; cursor: pointer;
+}
+.menu-btn svg { width: 20px; height: 20px; flex: none; }
+.menu-btn svg path { transition: transform .2s, opacity .2s; transform-origin: center; }
+.menu-btn[aria-expanded="true"] .bar-top { transform: translateY(5px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] .bar-mid { opacity: 0; }
+.menu-btn[aria-expanded="true"] .bar-bot { transform: translateY(-5px) rotate(-45deg); }
+.menu-label { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-primary:focus-visible, .menu-btn:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 1024px) { .meta { display: none; } }
 @media (max-width: 760px) {
   .site-header .container {
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand actions" "nav nav";
-    min-height: 0; padding-top: 8px; row-gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand actions";
+    min-height: 56px;
   }
   .brand img { height: 36px; }
   .brand .app { font-size: 14px; padding-left: 10px; }
-  .site-nav { margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter) 8px; scroll-padding-inline: var(--gutter); }
+  .actions { gap: 8px; }
+  .menu-btn { display: inline-flex; }
+  /* Tabs become a dropdown panel under the header, opened by the menu button */
+  .site-nav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 2px;
+    padding: 8px var(--gutter) 12px; background: var(--surface);
+    border-bottom: 1px solid var(--border); box-shadow: var(--shadow);
+    overflow-x: hidden; overflow-y: auto; max-height: calc(100dvh - var(--header-h));
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .site-nav.more-left, .site-nav.more-right { -webkit-mask-image: none; mask-image: none; }
+  .site-nav.open { display: flex; }
+  .site-nav a, .site-nav a.ext { display: flex; padding: 12px 14px; font-size: 15px; }
   .btn-primary { padding: 8px 12px; }
 }
 @media (max-width: 380px) {
@@ -278,6 +302,7 @@ td.num, th.num { text-align: right; }
     <nav class="site-nav" id="nav" aria-label="Sections"><a href="#home" data-tab="home">Home</a></nav>
     <div class="actions">
       <span class="meta" id="updated"></span>
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="menu-label" id="menu-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="bar-top" d="M4 7h16"/><path class="bar-mid" d="M4 12h16"/><path class="bar-bot" d="M4 17h16"/></svg></button>
       <button class="btn-primary" id="refresh" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="label">Refresh</span></button>
     </div>
   </div>
@@ -489,6 +514,25 @@ function revealActiveNav() {
   navEl.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   setTimeout(updateNavFade, 350);
 }
+// Phone menu: the tabs collapse into a dropdown behind the menu button
+const menuBtn = document.getElementById("menu-btn");
+function setMenu(open) {
+  navEl.classList.toggle("open", open);
+  menuBtn.setAttribute("aria-expanded", open);
+  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Menu");
+}
+menuBtn.addEventListener("click", () => setMenu(!navEl.classList.contains("open")));
+navEl.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+document.addEventListener("click", e => { if (!e.target.closest(".site-header")) setMenu(false); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && navEl.classList.contains("open")) { setMenu(false); menuBtn.focus(); }
+});
+matchMedia("(max-width: 760px)").addEventListener("change", () => setMenu(false));
+function updateMenuLabel() {
+  const a = navEl.querySelector("a.active");
+  document.getElementById("menu-label").textContent = a ? a.textContent.replace("↗", "").trim() : "";
+}
+
 // Tabs: one per stat module (#<id>), then the embedded apps below. Each embed is served by
 // Caddy on this same origin (~/apps/proxy/Caddyfile) and loaded the first time its tab opens.
 const EMBEDS = [
@@ -602,6 +646,7 @@ function showTab() {
   if (!embed && !home) document.querySelectorAll("section.stat:not([hidden])").forEach(drawCharts);
   if (home) greet();
   revealActiveNav();
+  updateMenuLabel();
 }
 window.addEventListener("hashchange", () => { showTab(); window.scrollTo(0, 0); });
 addEmbedTabs();
