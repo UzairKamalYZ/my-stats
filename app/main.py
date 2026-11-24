@@ -46,4 +46,30 @@ def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+# Home-screen app ("Add to Home Screen"): manifest and icons live at the site root, where
+# browsers and iOS look for them. Files are in static/pwa/.
+PWA = STATIC / "pwa"
+_ROOT_FILES = {
+    "manifest.json": "application/manifest+json",
+    "apple-touch-icon.png": "image/png",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+    "icon-maskable-512.png": "image/png",
+    "favicon.ico": "image/x-icon",
+}
+_ALIASES = {"apple-touch-icon-precomposed.png": "apple-touch-icon.png"}  # older iOS asks for this
+
+
+def _root_file(name: str):
+    """An endpoint with no parameters that serves one fixed file."""
+    def endpoint() -> FileResponse:
+        return FileResponse(PWA / name, media_type=_ROOT_FILES[name],
+                            headers={"Cache-Control": "public, max-age=86400"})
+    return endpoint
+
+
+for _route, _file in {**{n: n for n in _ROOT_FILES}, **_ALIASES}.items():
+    app.add_api_route(f"/{_route}", _root_file(_file), methods=["GET", "HEAD"], include_in_schema=False)
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
