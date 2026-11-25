@@ -1,7 +1,8 @@
 # my-stats
 
-A personal dashboard. Each section is a **stat module**; the first one is
-**Expenses**, read from the uk-agents Expenditure Tracker's SQLite ledger.
+A personal dashboard. Each section is a **stat module**: **Expenses**, read from the
+uk-agents Expenditure Tracker's SQLite ledger, and **Properties**, the listings the
+uk-agents property crawler found.
 
 - Live: `http://<this-machine>:8081` (via Caddy in `~/apps/proxy`)
 - Stack: FastAPI + a single static page (no JS libraries, hand-drawn SVG charts,
@@ -34,6 +35,37 @@ override with `EXPENSES_DB`) **read-only** and shows:
 
 Undone expenses (`deleted_at` set) are excluded, matching the tracker's own totals.
 
+## Properties
+
+The home page's **Properties** card (new listings this week) opens `#properties`: every
+listing the uk-agents property crawler found, **newest first**, as cards with photo,
+price (`/month` for rentals), city and postcode, type, bedrooms, m², and badges for
+*For rent / For sale*, *New* (found in the last 48 h) and the status (*Under offer*,
+*Sold*, *Rented*). A card opens the listing on its site.
+
+Filters: **All / Rent / Buy**, free-text search (title, city, postcode, description),
+city, property type, availability, bedrooms (1+ … 5+), min/max price, listed in the last
+24 h / 3 / 7 / 30 days, site (shown when there's more than one), and sort (newest,
+oldest, price up/down, largest). Filters are kept in the address
+(`#properties?deal=rent&city=Gent`), so a filtered view can be bookmarked. On phones the
+filters fold behind a **Filters** button. 48 listings load at a time ("Show more").
+
+The data is the crawler's `seen.db` (`listings` table; default
+`~/.local/share/property-crawler/seen.db`, override with `PROPERTIES_DB`), opened
+**read-only**. The crawler works out rent/sale, availability, property type and postcode
+for each listing; see uk-agents `property_crawler/README.md` → "What the crawler works
+out for each listing" and "The listings table" (the columns this page relies on).
+Listings the crawler stored before it kept details are left out until it sees them again.
+
+`GET /api/properties` serves the page: query parameters `deal` (`rent`|`sale`), `city`,
+`type`, `availability`, `site`, `q`, `min_price`, `max_price`, `min_rooms`, `min_area`,
+`since_days`, `sort` (`newest`|`oldest`|`price_asc`|`price_desc`|`area_desc`), `limit`
+(≤ 200) and `offset`. It returns `{ok, total, items, facets}`; `facets` lists each
+filter's values with counts.
+
+A stat whose payload has `"view": "<name>"` is drawn by `VIEWS[name]` in
+`index.html` instead of the generic tiles + charts.
+
 ## Adding a stat
 
 1. Create `app/stats/<name>.py` with a subclass of `Stat` (see `app/stats/base.py`
@@ -54,3 +86,7 @@ uv run pytest                                       # tests
 ```
 
 Config lives in `.env` (copy `.env.example`, chmod 600; not committed).
+
+On the server, `docker-compose.yml` mounts the crawler's data folder
+(`CRAWLER_DATA_DIR`, default `/home/uk/.local/share/property-crawler`) next to the
+expense ledger.

@@ -11,9 +11,11 @@ needs no HTML/JS changes. See ``base.py`` for the payload shape.
 
 from .base import Stat
 from .expenses import ExpensesStat
+from .properties import PropertiesStat
 
 REGISTRY: list[Stat] = [
     ExpensesStat(),
+    PropertiesStat(),
 ]
 
 __all__ = ["REGISTRY", "Stat"]

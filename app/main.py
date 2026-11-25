@@ -3,12 +3,13 @@
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .stats import REGISTRY
 from .stats.base import StatUnavailable
+from .stats.properties import SORTS, Filters, PropertiesStat
 
 log = logging.getLogger("my-stats")
 STATIC = Path(__file__).parent / "static"
@@ -34,6 +35,35 @@ def get_stat(stat_id: str) -> dict:
     except Exception:
         log.exception("stat %s failed", stat_id)
         return {**stat.meta(), "ok": False, "error": "This section failed to load (see server log)."}
+
+
+@app.get("/api/properties")
+def search_properties(
+    deal: str | None = Query(None, pattern="^(rent|sale)$"),
+    city: str | None = None,
+    type: str | None = None,
+    availability: str | None = None,
+    site: str | None = None,
+    q: str | None = Query(None, max_length=200),
+    min_price: float | None = Query(None, ge=0),
+    max_price: float | None = Query(None, ge=0),
+    min_rooms: float | None = Query(None, ge=0),
+    min_area: float | None = Query(None, ge=0),
+    since_days: int | None = Query(None, ge=1, le=3650),
+    sort: str = Query("newest", pattern="^(" + "|".join(SORTS) + ")$"),
+    limit: int = Query(48, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+) -> dict:
+    """Crawled listings, filtered; newest first unless sort says otherwise."""
+    stat = _BY_ID["properties"]
+    assert isinstance(stat, PropertiesStat)
+    filters = Filters(deal=deal, city=city, property_type=type, availability=availability, site=site, q=q,
+                      min_price=min_price, max_price=max_price, min_rooms=min_rooms, min_area=min_area,
+                      since_days=since_days)
+    try:
+        return {"ok": True, **stat.search(filters, sort=sort, limit=limit, offset=offset)}
+    except StatUnavailable as e:
+        return {"ok": False, "error": str(e)}
 
 
 @app.get("/healthz")
