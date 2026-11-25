@@ -4,10 +4,13 @@ services:
     restart: unless-stopped
     environment:
       EXPENSES_DB: /data/expenses/expenses.db
+      PROPERTIES_DB: /data/property-crawler/seen.db
     volumes:
       # The folder (not just the file) so SQLite sees the WAL/-shm files of the live ledger.
       # The app opens the database with mode=ro and never writes to it.
       - ${EXPENSES_DIR:-/home/uk/.local/share/uk-agents/expenses}:/data/expenses
+      # The uk-agents property crawler's seen.db (opened read-only, mode=ro)
+      - ${CRAWLER_DATA_DIR:-/home/uk/.local/share/property-crawler}:/data/property-crawler
     networks: [web]
     # no "ports:" — reachable only through Caddy (~/apps/proxy), port 8081
 
