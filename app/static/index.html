@@ -530,6 +530,7 @@ function tableHtml(chart) {
 }
 
 function renderStat(sec, d) {
+  sec._redraw = null;   // set again by a view that draws its own charts
   if (d.ok && VIEWS[d.view]) return VIEWS[d.view](sec, d);
   let html = `<h2>${esc(d.title)}</h2><div class="desc">${esc(d.description)}</div>`;
   if (!d.ok) { sec.innerHTML = html + `<div class="error">${esc(d.error)}</div>`; return; }
