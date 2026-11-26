@@ -192,7 +192,7 @@ body {
 .page-title p { color: var(--ink-2); margin: 4px 0 0; }
 [hidden] { display: none !important; }
 /* Landing page: one clickable card per tab */
-.home { padding-top: 8px; padding-bottom: max(48px, env(safe-area-inset-bottom)); }
+.home { padding-top: 8px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* clear of the chat bubble */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--gap); margin-top: 16px; }
 .card {
   position: relative; display: flex; flex-direction: column; gap: 14px; min-height: clamp(170px, 16vw, 220px);
@@ -247,7 +247,64 @@ iframe.embed {
   height: calc(100vh - var(--header-h) - env(safe-area-inset-bottom));
   height: calc(100dvh - var(--header-h) - env(safe-area-inset-bottom));
 }
-main { padding-top: clamp(12px, 2vw, 24px); padding-bottom: max(48px, env(safe-area-inset-bottom)); display: grid; gap: var(--gap); }
+/* Agents chat: a floating bubble (bottom right) that opens the uk-agents chat in a panel */
+:root { --online: #15803d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --online: #4ade80; } }
+:root[data-theme="dark"] { --online: #4ade80; }
+.chat-fab {
+  position: fixed; z-index: 60;
+  right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+  display: grid; place-items: center; background: var(--primary); color: var(--on-primary);
+  box-shadow: 0 6px 20px -4px rgba(30,26,77,.45); transition: transform .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .chat-fab:hover { transform: scale(1.06); } }
+.chat-fab:active { transform: scale(.95); }
+.chat-fab:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.chat-fab svg { width: 26px; height: 26px; grid-area: 1 / 1; transition: transform .2s, opacity .2s; }
+.chat-fab .i-close { opacity: 0; transform: rotate(-90deg); }
+.chat-fab[aria-expanded="true"] .i-chat { opacity: 0; transform: rotate(90deg); }
+.chat-fab[aria-expanded="true"] .i-close { opacity: 1; transform: none; }
+.chat-fab .dot {
+  position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--page); background: var(--muted);
+}
+.chat-fab .dot.on { background: var(--online); }
+.chat-panel {
+  position: fixed; z-index: 59;
+  right: max(20px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px);
+  width: min(440px, calc(100vw - 40px));
+  height: calc(100vh - var(--header-h) - 120px); height: min(720px, calc(100dvh - var(--header-h) - 120px));
+  display: flex; flex-direction: column; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  box-shadow: var(--shadow), 0 24px 60px -24px rgba(30,26,77,.4);
+  transform-origin: bottom right; animation: chat-in .18s ease-out;
+}
+@keyframes chat-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.chat-head { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); }
+.chat-head h2 { flex: 1; margin: 0; font: 600 15px var(--font-display); display: flex; align-items: center; gap: 8px; }
+.chat-head .state { font: 500 12px var(--font-sans); color: var(--ink-2); }
+.chat-head a, .chat-head button {
+  width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 0;
+  background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.chat-head a:hover, .chat-head button:hover { background: var(--soft); color: var(--ink-1); }
+.chat-head a:focus-visible, .chat-head button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.chat-head svg { width: 18px; height: 18px; }
+.chat-panel iframe { flex: 1; width: 100%; border: 0; background: var(--page); }
+/* Phones: the chat takes the whole screen; close it from its header */
+@media (max-width: 560px) {
+  .chat-panel {
+    inset: 0; width: auto; height: auto; border: 0; border-radius: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .chat-head { min-height: 56px; }
+  .chat-head a, .chat-head button { width: 44px; height: 44px; }
+  body.chat-open { overflow: hidden; }
+  body.chat-open .chat-fab { display: none; }
+}
+main { padding-top: clamp(12px, 2vw, 24px); padding-bottom: calc(96px + env(safe-area-inset-bottom)); display: grid; gap: var(--gap); }
 section.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: var(--pad); box-shadow: var(--shadow); min-width: 0; }
 section.stat > h2 { font-family: var(--font-display); font-weight: 600; margin: 0; font-size: clamp(17px, 0.6vw + 14px, 20px); letter-spacing: -0.01em; }
 section.stat > .desc { color: var(--ink-2); font-size: 13px; margin: 2px 0 18px; }
@@ -455,6 +512,19 @@ td.num, th.num { text-align: right; }
 </section>
 <main id="main" class="container"></main>
 <div id="embeds"></div>
+<button class="chat-fab" id="chat-fab" type="button" aria-label="Open agents chat" aria-expanded="false" aria-controls="chat-panel">
+  <svg class="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></svg>
+  <svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  <span class="dot" id="chat-dot" aria-hidden="true"></span>
+</button>
+<section class="chat-panel" id="chat-panel" role="dialog" aria-labelledby="chat-title" hidden>
+  <div class="chat-head">
+    <h2 id="chat-title">Agents <span class="state" id="chat-state"></span></h2>
+    <a href="agents/" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open agents chat in a new tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+    <button type="button" data-close title="Close" aria-label="Close agents chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <iframe title="Agents — uk-agents chat (Streamlit)" allow="clipboard-read; clipboard-write"></iframe>
+</section>
 
 <script>
 const REFRESH_MS = 60_000;
@@ -1064,12 +1134,6 @@ const EMBEDS = [
       const d = await (await fetch("system/api/stats", { cache: "no-store" })).json();
       return ["Right now", `CPU ${Math.round(d.cpu.percent)}% · RAM ${Math.round(d.memory.percent)}%`];
     } },
-  { id: "agents", title: "Agents", src: "agents/", label: "Agents — uk-agents chat (Streamlit)",
-    desc: "Chat with your agents: expenses, mail, stocks and more",
-    teaser: async () => {
-      const r = await fetch("agents/_stcore/health", { cache: "no-store" });
-      return ["Status", r.ok ? "Online" : "Offline"];
-    } },
   // External apps (other hosts): not embedded — the link takes you to that site, marked with ↗.
   { id: "fill-sign", title: "Fill & Sign", src: "https://pdf.kamtechsolutions.eu/", external: true,
     label: "Fill & Sign — fill in and sign PDFs", desc: "Fill in and sign PDF documents",
@@ -1085,7 +1149,6 @@ const ICONS = {
   system: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
   "fill-sign": '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 17c1.5-2 2.5-2 3 0s1.5 2 3 0 2-1 2-1"/>',
   invomail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-  agents: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
   properties: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>',
   crawler: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   chart: '<path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/>',
@@ -1117,6 +1180,7 @@ function setTeaser(id, label, value) {
   v.classList.toggle("small", value.length > 16);
 }
 function loadTeasers() {
+  chatStatus();
   for (const e of EMBEDS) {
     e.teaser().then(([l, v]) => setTeaser(e.id, l, v)).catch(() => setTeaser(e.id, "", "Unavailable"));
   }
@@ -1150,6 +1214,8 @@ function addEmbedTabs() {
 function showTab() {
   const tabs = [...document.querySelectorAll("#nav [data-tab]")].map(a => a.dataset.tab);
   let cur = location.hash.slice(1).split("?")[0];
+  // Agents used to be a tab: old #agents links open the chat over the home page
+  if (cur === "agents") { history.replaceState(null, "", "#home"); cur = "home"; setChat(true); }
   if (!tabs.includes(cur)) cur = tabs[0];
   const embed = EMBEDS.find(e => e.id === cur), home = cur === "home";
   document.querySelectorAll("#nav [data-tab]").forEach(a => {
@@ -1179,6 +1245,30 @@ window.addEventListener("hashchange", () => {
   if (tab !== lastTab) window.scrollTo(0, 0);     // only the filters changed: stay where you are
   lastTab = tab;
 });
+// Agents chat (uk-agents Streamlit UI, served by Caddy at agents/): bubble + panel.
+// The iframe loads on first open and stays loaded, so closing keeps the conversation.
+const chatFab = document.getElementById("chat-fab"), chatPanel = document.getElementById("chat-panel");
+const chatFrame = chatPanel.querySelector("iframe");
+function setChat(open) {
+  if (open && !chatFrame.src) chatFrame.src = "agents/";
+  chatPanel.hidden = !open;
+  chatFab.setAttribute("aria-expanded", open);
+  chatFab.setAttribute("aria-label", open ? "Close agents chat" : "Open agents chat");
+  document.body.classList.toggle("chat-open", open);
+  if (open) { setMenu(false); chatFrame.focus(); }
+}
+chatFab.addEventListener("click", () => setChat(chatPanel.hidden));
+chatPanel.querySelector("[data-close]").addEventListener("click", () => { setChat(false); chatFab.focus(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !chatPanel.hidden) { setChat(false); chatFab.focus(); }
+});
+async function chatStatus() {
+  let ok = false;
+  try { ok = (await fetch("agents/_stcore/health", { cache: "no-store" })).ok; } catch {}
+  document.getElementById("chat-dot").classList.toggle("on", ok);
+  document.getElementById("chat-state").textContent = ok ? "· online" : "· offline";
+  chatFab.title = "Agents chat — " + (ok ? "online" : "offline");
+}
 addEmbedTabs();
 greet();
 showTab();
