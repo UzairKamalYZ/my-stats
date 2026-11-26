@@ -10,12 +10,14 @@ needs no HTML/JS changes. See ``base.py`` for the payload shape.
 """
 
 from .base import Stat
+from .crawler import CrawlerStat
 from .expenses import ExpensesStat
 from .properties import PropertiesStat
 
 REGISTRY: list[Stat] = [
     ExpensesStat(),
     PropertiesStat(),
+    CrawlerStat(),
 ]
 
 __all__ = ["REGISTRY", "Stat"]

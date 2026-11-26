@@ -1,8 +1,8 @@
 # my-stats
 
 A personal dashboard. Each section is a **stat module**: **Expenses**, read from the
-uk-agents Expenditure Tracker's SQLite ledger, and **Properties**, the listings the
-uk-agents property crawler found.
+uk-agents Expenditure Tracker's SQLite ledger, **Properties**, the listings the
+uk-agents property crawler found, and **Crawler**, the crawler's own history.
 
 - Live: `http://<this-machine>:8081` (via Caddy in `~/apps/proxy`)
 - Stack: FastAPI + a single static page (no JS libraries, hand-drawn SVG charts,
@@ -62,6 +62,25 @@ Listings the crawler stored before it kept details are left out until it sees th
 `since_days`, `sort` (`newest`|`oldest`|`price_asc`|`price_desc`|`area_desc`), `limit`
 (≤ 200) and `offset`. It returns `{ok, total, items, facets}`; `facets` lists each
 filter's values with counts.
+
+## Crawler
+
+`#crawler`: when the uk-agents property crawler ran and what it found on each site, from
+the same `seen.db` (`PROPERTIES_DB`), opened **read-only**:
+
+- tiles: last pass (time, how long it took), listings found in it (and how many were new),
+  new listings in the last 7 days, passes in the last 30 days (and how many failed)
+- stacked bars: listings found per pass, one colour per site (fixed alphabetical order, so
+  a site keeps its colour); ✕ marks a failed pass or site error, ! a blocked or backed-off
+  site or a pass stopped early; hover/tap a bar for the per-site breakdown
+- per site, last 30 days: found, new, passes, blocks and errors
+- recent passes: start time, duration, status, found, new, and found per site (10 shown,
+  the rest of the last 60 behind "Show earlier passes")
+
+A pass still `running` after 6 hours is shown as *Never finished* (its process died).
+The tables (`crawl_runs`, `crawl_run_sites`) are described in uk-agents
+`property_crawler/README.md` → "Crawl history". Until the crawler has been updated and run
+once, the section says so.
 
 A stat whose payload has `"view": "<name>"` is drawn by `VIEWS[name]` in
 `index.html` instead of the generic tiles + charts.

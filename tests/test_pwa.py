@@ -15,7 +15,7 @@ def test_manifest_is_served_with_manifest_content_type():
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/manifest+json")
     m = json.loads(r.content)
-    assert (m["name"], m["short_name"]) == ("KamTech DB", "DB")
+    assert (m["name"], m["short_name"]) == ("KamTech DB", "KamTech")
     assert (m["start_url"], m["scope"], m["display"]) == ("/", "/", "standalone")
     assert {(i["sizes"], i["purpose"]) for i in m["icons"]} == {
         ("192x192", "any"), ("512x512", "any"), ("512x512", "maskable")}
@@ -37,6 +37,6 @@ def test_page_links_manifest_and_ios_tags():
     page = client.get("/").text
     for tag in ['rel="manifest" href="/manifest.json"', 'rel="apple-touch-icon" href="/apple-touch-icon.png"',
                 'name="apple-mobile-web-app-capable" content="yes"', 'name="mobile-web-app-capable" content="yes"',
-                'name="apple-mobile-web-app-title" content="KamTech DB"',
+                'name="apple-mobile-web-app-title" content="KamTech"',
                 'name="apple-mobile-web-app-status-bar-style" content="default"', "viewport-fit=cover"]:
         assert tag in page, tag

@@ -291,6 +291,46 @@ th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var
 th { color: var(--ink-2); font-weight: 600; }
 td.num, th.num { text-align: right; }
 .foot { color: var(--muted); font-size: 12px; margin-top: 16px; }
+/* Crawler: passes as stacked bars (one colour per site), per-site totals, and a table of passes.
+   Categorical order validated (dataviz validate_palette.js) on the light and dark card surfaces. */
+:root { --site-1: #615fff; --site-2: #f47230; --site-3: #00b894; --site-4: #f2a600; --site-5: #ee7fac; --site-6: #008a17; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --site-1: #7b84ff; --site-2: #e76624; --site-3: #00a888; --site-4: #d28e05; --site-5: #e24d8b; --site-6: #0aac23; }
+}
+:root[data-theme="dark"] { --site-1: #7b84ff; --site-2: #e76624; --site-3: #00a888; --site-4: #d28e05; --site-5: #e24d8b; --site-6: #0aac23; }
+.cw-block + .cw-block { margin-top: clamp(24px, 3vw, 36px); }
+.cw-block .plot { position: relative; }
+.cw-block h3 { font-family: var(--font-display); font-size: 14px; font-weight: 600; margin: 0 0 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+.seg-bar { stroke: var(--surface); stroke-width: 2px; pointer-events: none; }
+.hit:hover ~ .seg-bar, .seg-bar.on { opacity: .85; }
+.flag { font-size: 11px; font-weight: 700; font-family: var(--font-sans); }
+.flag.bad { fill: var(--critical); } .flag.warn { fill: var(--warn); }
+.st { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.st.bad { color: var(--critical); } .st.warn { color: var(--warn); } .st.ok { color: var(--ink-2); }
+.cw-sites { display: grid; grid-template-columns: minmax(70px, max-content) 1fr max-content; gap: 10px 12px; align-items: center; }
+.cw-sites .name { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cw-sites .name b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-sites .track { height: 14px; }
+.cw-sites .fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.cw-sites .val { font-size: 12px; text-align: right; color: var(--ink-1); }
+.cw-sites .val small { color: var(--ink-2); font-size: 12px; }
+.cw-table td, .cw-table th { white-space: nowrap; }
+.cw-table td.sites { white-space: normal; min-width: 180px; }
+.cw-table .site-n { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+.cw-table .detail { color: var(--ink-2); }
+@media (max-width: 560px) {
+  .cw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cw-tiles .value { font-size: 18px; }
+  .cw-sites { grid-template-columns: minmax(0, 1fr) max-content; row-gap: 4px; grid-auto-flow: row dense; }
+  .cw-sites .track { grid-column: 1 / -1; margin-bottom: 8px; }
+  .cw-sites .val small { display: block; }
+  .cw-sites .val { align-self: end; }
+  .cw-table td.sites { min-width: 260px; }
+}
+.tip .row { display: flex; align-items: center; gap: 6px; }
 /* Properties: listing browser (filters + cards) under the stat's tiles */
 .pb-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; }
@@ -395,7 +435,9 @@ const REFRESH_MS = 60_000;
 const eurFmt = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
 const eurShort = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const intFmt = new Intl.NumberFormat("en-IE");
-const fmt = (v, f) => f === "eur" ? eurFmt.format(v) : f === "int" ? intFmt.format(v) : String(v);
+const timeFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const longTimeFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmt = (v, f) => f === "eur" ? eurFmt.format(v) : f === "int" ? intFmt.format(v) : f === "time" ? timeFmt.format(new Date(v)) : String(v);
 const fmtAxis = (v, f) => f === "eur" ? eurShort.format(v) : intFmt.format(v);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -488,6 +530,7 @@ function tableHtml(chart) {
 }
 
 function renderStat(sec, d) {
+  sec._redraw = null;   // set again by a view that draws its own charts
   if (d.ok && VIEWS[d.view]) return VIEWS[d.view](sec, d);
   let html = `<h2>${esc(d.title)}</h2><div class="desc">${esc(d.description)}</div>`;
   if (!d.ok) { sec.innerHTML = html + `<div class="error">${esc(d.error)}</div>`; return; }
@@ -504,6 +547,7 @@ function renderStat(sec, d) {
 }
 
 function drawCharts(sec) {
+  if (sec._redraw) return sec._redraw();
   const d = sec._data; if (!d) return;
   sec.querySelectorAll(".plot").forEach(plot => {
     const c = d.charts[+plot.dataset.i];
@@ -724,7 +768,126 @@ function pOnHash() {
   if (pQuery(s) !== pQuery(P.state)) { P.state = s; pSyncForm(); pFetch("reset"); }
 }
 
-const VIEWS = { properties: renderPropertiesView };
+// --- Crawler: when the property crawler ran and what it found on each site ------------------
+const C_STATUS = {
+  ok: ["ok", "✓", "Finished"], stopped: ["warn", "■", "Stopped early"], running: ["ok", "…", "Running"],
+  failed: ["bad", "✕", "Failed"], interrupted: ["bad", "✕", "Never finished"],
+  blocked: ["warn", "⛔", "Blocked"], skipped: ["warn", "⏸", "Backing off"], error: ["bad", "✕", "Error"],
+};
+const cStatus = st => { const [cls, icon, label] = C_STATUS[st] || ["ok", "", st];
+  return `<span class="st ${cls}"><span aria-hidden="true">${icon}</span>${esc(label)}</span>`; };
+const cDur = s => s == null ? "—" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const hmFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+// Colour follows the site (alphabetical order from the server), never its rank; a 7th+ site is grey
+const cColor = (d, site) => { const i = d.sites.indexOf(site); return i >= 0 && i < 6 ? `var(--site-${i + 1})` : "var(--muted)"; };
+const cSwatch = (d, site) => `<span class="sw" style="background:${cColor(d, site)}"></span>`;
+
+function cRunsChart(d, plot) {
+  if (!d.runs.length) { plot.innerHTML = `<div class="empty">No passes recorded yet.</div>`; return; }
+  const W = Math.max(plot.clientWidth, 240), H = W < 420 ? 200 : W < 760 ? 230 : 260;
+  const m = { t: 16, r: 4, b: 24, l: W < 420 ? 40 : 48 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const runs = d.runs.slice(-Math.max(8, Math.floor(iw / 10)));   // narrow screens: the latest passes only
+  const n = runs.length;
+  const ticks = niceTicks(Math.max(...runs.map(r => r.found), 0));
+  const top = ticks[ticks.length - 1];
+  const y = v => m.t + ih - (v / top) * ih;
+  const slot = iw / n, gap = Math.max(2, slot * 0.25), bw = Math.min(slot - gap, 48);
+  const r = Math.min(4, bw / 2), yb = m.t + ih;
+  const labelEvery = Math.ceil(56 / slot);   // ~56 px per date label
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Listings found per pass, by site">`;
+  for (const t of ticks) {
+    s += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}"/>`;
+    s += `<text class="tick" x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${esc(intFmt.format(t))}</text>`;
+  }
+  runs.forEach((run, i) => {
+    const x = m.l + i * slot + (slot - bw) / 2;
+    s += `<rect class="hit" data-i="${i}" x="${m.l + i * slot}" y="${m.t}" width="${slot}" height="${ih}"/>`;
+    // Stack in the fixed site order; the top segment gets the rounded data-end
+    const segs = d.sites.map(site => run.sites.find(e => e.site === site)).filter(e => e && e.found > 0);
+    let acc = 0;
+    segs.forEach((seg, k) => {
+      const y0 = y(acc), y1 = y(acc + seg.found), h = y0 - y1;
+      acc += seg.found;
+      const path = k < segs.length - 1 || h < r
+        ? `M${x},${y0}h${bw}v${-h}h${-bw}z`
+        : `M${x},${y0}v${-(h - r)}q0,${-r} ${r},${-r}h${bw - 2 * r}q${r},0 ${r},${r}v${h - r}z`;
+      s += `<path class="seg-bar" data-i="${i}" style="fill:${cColor(d, seg.site)}" d="${path}"/>`;
+    });
+    const bad = ["failed", "interrupted"].includes(run.status) || run.sites.some(x => x.status === "error");
+    const warn = !bad && (run.status === "stopped" || run.sites.some(x => x.status === "blocked" || x.status === "skipped"));
+    if (bad || warn) s += `<text class="flag ${bad ? "bad" : "warn"}" x="${x + bw / 2}" y="${y(acc) - 4}" text-anchor="middle">${bad ? "✕" : "!"}</text>`;
+    if ((n - 1 - i) % labelEvery === 0) {
+      s += `<text class="tick" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(dayFmt.format(new Date(run.started_at)))}</text>`;
+    }
+  });
+  s += `<line class="baseline" x1="${m.l}" x2="${W - m.r}" y1="${yb}" y2="${yb}"/></svg><div class="tip"></div>`;
+  plot.innerHTML = s;
+
+  const tip = plot.querySelector(".tip"), svg = plot.querySelector("svg");
+  svg.querySelectorAll(".hit").forEach(hit => {
+    const i = +hit.dataset.i, run = runs[i];
+    const on = v => svg.querySelectorAll(`.seg-bar[data-i="${i}"]`).forEach(p => p.classList.toggle("on", v));
+    const show = () => {
+      const scale = svg.clientWidth / W;
+      const rows = run.sites.map(x => `<div class="row">${cSwatch(d, x.site)}${esc(x.site)}: <b>${intFmt.format(x.found)}</b>
+        <span class="k">(${intFmt.format(x.new)} new)</span>${x.status !== "ok" ? " " + cStatus(x.status) : ""}</div>`).join("");
+      showTip(tip, plot, (m.l + i * slot + slot / 2) * scale, Math.min(y(run.found), yb - 4) * scale,
+        `<span class="k">${esc(longTimeFmt.format(new Date(run.started_at)))} · ${esc(cDur(run.duration_s))}</span><br>
+         <b>${intFmt.format(run.found)}</b> found ${cStatus(run.status)}${rows}`);
+      on(true);
+    };
+    const hide = () => { hideTip(tip); on(false); };
+    hit.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(); });
+    hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });
+    hit.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") show(); });
+  });
+}
+
+function cSitesHtml(d) {
+  if (!d.per_site.length) return `<div class="empty">No passes in the last ${d.window_days} days.</div>`;
+  const max = Math.max(...d.per_site.map(x => x.found), 0) || 1;
+  return `<div class="cw-sites">${d.per_site.map(x => {
+    const trouble = [x.blocked && `${x.blocked} blocked`, x.errors && `${x.errors} error${x.errors > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+    return `<div class="name">${cSwatch(d, x.site)}<b title="${esc(x.site)}">${esc(x.site)}</b></div>
+      <div class="track"><div class="fill" style="width:${(x.found / max) * 100}%;background:${cColor(d, x.site)}"></div></div>
+      <div class="val"><b>${intFmt.format(x.found)}</b> found <small>· ${intFmt.format(x.new)} new · ${intFmt.format(x.passes)} passes${trouble ? " · " + esc(trouble) : ""}</small></div>`;
+  }).join("")}</div>`;
+}
+
+function cTableHtml(d) {
+  if (!d.runs.length) return "";
+  const row = run => `<tr>
+    <td>${esc(longTimeFmt.format(new Date(run.started_at)))}</td>
+    <td class="num">${esc(cDur(run.duration_s))}</td>
+    <td>${cStatus(run.status)}${run.error ? ` <span class="detail">${esc(run.error)}</span>` : ""}</td>
+    <td class="num"><b>${intFmt.format(run.found)}</b></td>
+    <td class="num">${intFmt.format(run.new)}</td>
+    <td class="sites">${run.sites.map(x => `<span class="site-n" title="${esc(x.detail || "")}">${cSwatch(d, x.site)}${esc(x.site)}: ${intFmt.format(x.found)}${x.status !== "ok" ? " " + cStatus(x.status) : ""}</span>`).join("") || "—"}</td>
+  </tr>`;
+  const runs = [...d.runs].reverse(), FIRST = 10;
+  const head = `<thead><tr><th>Started</th><th class="num">Took</th><th>Status</th><th class="num">Found</th><th class="num">New</th><th>Per site</th></tr></thead>`;
+  const table = list => `<div class="table-scroll"><table class="cw-table">${head}<tbody>${list.map(row).join("")}</tbody></table></div>`;
+  return table(runs.slice(0, FIRST)) + (runs.length > FIRST
+    ? `<details><summary>Show ${runs.length - FIRST} earlier passes</summary>${table(runs.slice(FIRST))}</details>` : "");
+}
+
+function renderCrawlerView(sec, d) {
+  sec.innerHTML = `<h2>${esc(d.title)}</h2><div class="desc">${esc(d.description)}</div>
+    <div class="tiles cw-tiles">${tilesHtml(d.tiles || [])}</div>
+    <div class="cw-block"><h3>Listings found per pass</h3>
+      ${d.sites.length > 1 ? `<div class="legend">${d.sites.map(x => `<span>${cSwatch(d, x)}${esc(x)}</span>`).join("")}</div>` : ""}
+      <div class="plot" data-runs></div></div>
+    <div class="cw-block"><h3>Per site · last ${d.window_days} days</h3>${cSitesHtml(d)}</div>
+    <div class="cw-block"><h3>Recent passes</h3>${cTableHtml(d)}</div>
+    <div class="foot">${esc(d.note || "")}</div>`;
+  sec._redraw = () => cRunsChart(d, sec.querySelector("[data-runs]"));
+  // Hidden sections have no width yet: draw when shown (showTab calls drawCharts)
+  sec._redraw();
+}
+
+const VIEWS = { properties: renderPropertiesView, crawler: renderCrawlerView };
 
 async function load() {
   const main = document.getElementById("main");
@@ -850,6 +1013,7 @@ const ICONS = {
   invomail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   agents: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
   properties: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>',
+  crawler: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   chart: '<path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/>',
 };
 const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] || ICONS.chart}</svg>`;
