@@ -330,6 +330,21 @@ td.num, th.num { text-align: right; }
   .cw-sites .val { align-self: end; }
   .cw-table td.sites { min-width: 260px; }
 }
+.cw-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -6px 0 18px; }
+.cw-run .btn-run {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; border-radius: 10px;
+  font: 600 14px var(--font-sans); border: 0; cursor: pointer; background: var(--primary); color: var(--on-primary);
+}
+.cw-run .btn-run svg { width: 16px; height: 16px; }
+.cw-run .btn-run:disabled { background: var(--soft); color: var(--ink-2); cursor: default; }
+.cw-run .btn-run:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cw-run .msg { color: var(--ink-2); font-size: 13px; }
+.cw-run .msg.warn { color: var(--warn); }
+.cw-run .msg.bad { color: var(--critical); }
+.cw-run .spin { animation: cw-spin 1s linear infinite; }
+@keyframes cw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cw-run .spin { animation: none; } }
+.trig { color: var(--ink-2); font-size: 11px; background: var(--soft); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
 .tip .row { display: flex; align-items: center; gap: 6px; }
 /* Properties: listing browser (filters + cards) under the stat's tiles */
 .pb-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -776,6 +791,7 @@ const C_STATUS = {
 };
 const cStatus = st => { const [cls, icon, label] = C_STATUS[st] || ["ok", "", st];
   return `<span class="st ${cls}"><span aria-hidden="true">${icon}</span>${esc(label)}</span>`; };
+const C_TRIGGER = { request: "Run now", once: "Manual" };   // scheduled passes get no badge
 const cDur = s => s == null ? "—" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const hmFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -834,7 +850,7 @@ function cRunsChart(d, plot) {
       const rows = run.sites.map(x => `<div class="row">${cSwatch(d, x.site)}${esc(x.site)}: <b>${intFmt.format(x.found)}</b>
         <span class="k">(${intFmt.format(x.new)} new)</span>${x.status !== "ok" ? " " + cStatus(x.status) : ""}</div>`).join("");
       showTip(tip, plot, (m.l + i * slot + slot / 2) * scale, Math.min(y(run.found), yb - 4) * scale,
-        `<span class="k">${esc(longTimeFmt.format(new Date(run.started_at)))} · ${esc(cDur(run.duration_s))}</span><br>
+        `<span class="k">${esc(longTimeFmt.format(new Date(run.started_at)))} · ${esc(cDur(run.duration_s))}${C_TRIGGER[run.trigger] ? " · " + C_TRIGGER[run.trigger] : ""}</span><br>
          <b>${intFmt.format(run.found)}</b> found ${cStatus(run.status)}${rows}`);
       on(true);
     };
@@ -859,7 +875,7 @@ function cSitesHtml(d) {
 function cTableHtml(d) {
   if (!d.runs.length) return "";
   const row = run => `<tr>
-    <td>${esc(longTimeFmt.format(new Date(run.started_at)))}</td>
+    <td>${esc(longTimeFmt.format(new Date(run.started_at)))}${C_TRIGGER[run.trigger] ? `<span class="trig">${C_TRIGGER[run.trigger]}</span>` : ""}</td>
     <td class="num">${esc(cDur(run.duration_s))}</td>
     <td>${cStatus(run.status)}${run.error ? ` <span class="detail">${esc(run.error)}</span>` : ""}</td>
     <td class="num"><b>${intFmt.format(run.found)}</b></td>
@@ -873,8 +889,49 @@ function cTableHtml(d) {
     ? `<details><summary>Show ${runs.length - FIRST} earlier passes</summary>${table(runs.slice(FIRST))}</details>` : "");
 }
 
+// "Run crawler now": asks the crawler service (via its request file) to start a pass
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const SPIN = '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>';
+const hm = iso => hmFmt.format(new Date(iso));
+function cRunHtml(c) {
+  if (!c) return "";
+  // Functions, so only the current state's message is built (the others' times are absent)
+  const [cls, msg] = ({
+    idle: () => ["", "Starts a pass now, outside the schedule."],
+    requested: () => ["", `Requested at ${hm(c.since)} — starting in a few seconds…`],
+    running: () => ["", `Running since ${hm(c.since)}…`],
+    cooldown: () => ["", `The crawler ran just now — available again at ${hm(c.until)}.`],
+    not_picked_up: () => ["warn", `Requested at ${hm(c.since)}, but the crawler hasn't started it. Is the crawler service running?`],
+  }[c.state] || (() => ["", ""]))();
+  const busy = c.state === "requested" || c.state === "running";
+  return `<button type="button" class="btn-run" data-run ${c.can_run ? "" : "disabled"}>${busy ? SPIN : PLAY}
+      ${busy ? (c.state === "running" ? "Crawling…" : "Starting…") : "Run crawler now"}</button>
+    <span class="msg ${cls}" role="status" aria-live="polite">${esc(msg)}</span>`;
+}
+async function cReload(sec) {
+  try { renderStat(sec, await (await fetch("api/stats/crawler", { cache: "no-store" })).json()); } catch {}
+}
+async function cRequestRun(sec, btn) {
+  btn.disabled = true;
+  const msg = sec.querySelector(".cw-run .msg");
+  try {
+    const r = await fetch("api/crawler/run", { method: "POST", headers: { "X-Requested-With": "my-stats" } });
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      msg.className = "msg bad"; msg.textContent = body.detail || "Couldn't start the crawler.";
+      btn.disabled = false;
+      return;
+    }
+  } catch {
+    msg.className = "msg bad"; msg.textContent = "Couldn't reach the server."; btn.disabled = false;
+    return;
+  }
+  cReload(sec);
+}
+
 function renderCrawlerView(sec, d) {
   sec.innerHTML = `<h2>${esc(d.title)}</h2><div class="desc">${esc(d.description)}</div>
+    <div class="cw-run">${cRunHtml(d.control)}</div>
     <div class="tiles cw-tiles">${tilesHtml(d.tiles || [])}</div>
     <div class="cw-block"><h3>Listings found per pass</h3>
       ${d.sites.length > 1 ? `<div class="legend">${d.sites.map(x => `<span>${cSwatch(d, x)}${esc(x)}</span>`).join("")}</div>` : ""}
@@ -882,6 +939,12 @@ function renderCrawlerView(sec, d) {
     <div class="cw-block"><h3>Per site · last ${d.window_days} days</h3>${cSitesHtml(d)}</div>
     <div class="cw-block"><h3>Recent passes</h3>${cTableHtml(d)}</div>
     <div class="foot">${esc(d.note || "")}</div>`;
+  sec.querySelector("[data-run]")?.addEventListener("click", e => cRequestRun(sec, e.currentTarget));
+  // While a run is requested or running, refresh this section every 5 s (not just every minute)
+  clearTimeout(sec._poll);
+  if (["requested", "running"].includes(d.control?.state)) sec._poll = setTimeout(() => cReload(sec), 5000);
+  // Cooldown ends: re-enable the button then
+  else if (d.control?.state === "cooldown") sec._poll = setTimeout(() => cReload(sec), Math.max(1000, Date.parse(d.control.until) - Date.now() + 1000));
   sec._redraw = () => cRunsChart(d, sec.querySelector("[data-runs]"));
   // Hidden sections have no width yet: draw when shown (showTab calls drawCharts)
   sec._redraw();

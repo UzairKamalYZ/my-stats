@@ -3,12 +3,13 @@
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .stats import REGISTRY
 from .stats.base import StatUnavailable
+from .stats.crawler import CrawlerBusy, CrawlerStat
 from .stats.properties import SORTS, Filters, PropertiesStat
 
 log = logging.getLogger("my-stats")
@@ -64,6 +65,23 @@ def search_properties(
         return {"ok": True, **stat.search(filters, sort=sort, limit=limit, offset=offset)}
     except StatUnavailable as e:
         return {"ok": False, "error": str(e)}
+
+
+@app.post("/api/crawler/run")
+def run_crawler(x_requested_with: str | None = Header(None)) -> dict:
+    """Ask the property crawler to start a pass now ("Run crawler now" on the Crawler page)."""
+    # A custom header: another site can't send it without a CORS preflight, which this app
+    # never answers, so a link or form elsewhere can't start the crawler
+    if x_requested_with != "my-stats":
+        raise HTTPException(403, "Missing X-Requested-With: my-stats")
+    stat = _BY_ID["crawler"]
+    assert isinstance(stat, CrawlerStat)
+    try:
+        return {"ok": True, "control": stat.request_run()}
+    except CrawlerBusy as e:
+        raise HTTPException(409, str(e))
+    except StatUnavailable as e:
+        raise HTTPException(503, str(e))
 
 
 @app.get("/healthz")
