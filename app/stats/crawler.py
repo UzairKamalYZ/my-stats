@@ -7,8 +7,15 @@ strictly read-only. The tables are owned by uk-agents ``property_crawler/seen_st
     crawl_runs(id, started_at, finished_at, status 'running'|'ok'|'stopped'|'failed', error)
     crawl_run_sites(run_id, site, status 'ok'|'blocked'|'skipped'|'error',
                     pages, found, new, indexed, detail)
+
+"Run crawler now" writes the crawler's request file (``run-now`` next to ``seen.db``, or
+``CRAWLER_REQUEST_FILE``); the running crawler service picks it up within a second and starts
+a pass, unless its last pass started less than the cooldown ago (README "When it runs"). That
+file is the only thing this app ever writes for the crawler.
 """
 
+import json
+import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -19,6 +26,16 @@ from .properties import _db_path, _iso
 RUNS_SHOWN = 60                      # passes in the chart and table
 SITE_WINDOW_DAYS = 30                # per-site totals
 STALE_RUNNING = timedelta(hours=6)   # a pass "running" longer than this died without finishing
+PICKUP_GRACE = timedelta(minutes=2)  # a request still waiting after this: the crawler isn't running
+
+
+def _cooldown() -> timedelta:
+    # Same setting name and default as the crawler's own (CRAWLER_REQUEST_COOLDOWN_MINUTES)
+    return timedelta(minutes=int(os.environ.get("CRAWLER_REQUEST_COOLDOWN_MINUTES") or 15))
+
+
+class CrawlerBusy(Exception):
+    """A run can't be requested right now (message is shown to the user)."""
 
 
 def _parse(ts: str | None) -> datetime | None:
@@ -30,9 +47,18 @@ class CrawlerStat(Stat):
     title = "Crawler"
     description = "When the property crawler ran and how many listings it found on each site"
 
-    def __init__(self, db_path: Path | None = None, now: datetime | None = None):
+    def __init__(self, db_path: Path | None = None, now: datetime | None = None,
+                 request_file: Path | None = None):
         self._db_path = db_path
         self._now = now
+        self._request_file = request_file
+
+    def _request_path(self) -> Path:
+        if self._request_file:
+            return self._request_file
+        if os.environ.get("CRAWLER_REQUEST_FILE"):
+            return Path(os.environ["CRAWLER_REQUEST_FILE"]).expanduser()
+        return (self._db_path or _db_path()).parent / "run-now"
 
     def _clock(self) -> datetime:
         return self._now or datetime.now(timezone.utc)
@@ -59,9 +85,12 @@ class CrawlerStat(Stat):
         since = _iso(now - timedelta(days=SITE_WINDOW_DAYS))
         try:
             with self._connect() as conn:
+                # trigger was added later: a crawler from before it ran only on its schedule
+                has_trigger = any(r["name"] == "trigger" for r in conn.execute("PRAGMA table_info(crawl_runs)"))
+                trigger = "trigger" if has_trigger else "'schedule'"
                 runs = [dict(r) for r in conn.execute(
-                    "SELECT id, started_at, finished_at, status, error FROM crawl_runs "
-                    "ORDER BY started_at DESC, id DESC LIMIT ?", (RUNS_SHOWN,))]
+                    f"SELECT id, started_at, finished_at, status, error, {trigger} AS trigger FROM crawl_runs "
+                    f"ORDER BY started_at DESC, id DESC LIMIT ?", (RUNS_SHOWN,))]
                 by_run: dict[int, list[dict]] = {}
                 if runs:
                     marks = ",".join("?" * len(runs))
@@ -112,6 +141,7 @@ class CrawlerStat(Stat):
         ]
         return {
             "view": "crawler",
+            "control": self._control(last, now),
             "tiles": tiles,
             "charts": [],
             "sites": sites,
@@ -121,6 +151,47 @@ class CrawlerStat(Stat):
             "note": "Times in your local time zone. Found = listings on the pages read; "
                     "new = never seen before.",
         }
+
+    # --- run now ---------------------------------------------------------------
+
+    def _control(self, last: dict | None, now: datetime) -> dict:
+        """Whether "Run crawler now" can be pressed, and what to say beside it.
+        state: idle | requested | running | cooldown | not_picked_up."""
+        path = self._request_path()
+        try:
+            requested = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+        except OSError:
+            requested = None
+        if last and last["status"] == "running":
+            return {"state": "running", "can_run": False, "since": last["started_at"]}
+        if requested and (last is None or requested > _parse(last["started_at"])):
+            if now - requested < PICKUP_GRACE:
+                return {"state": "requested", "can_run": False, "since": _iso(requested)}
+            return {"state": "not_picked_up", "can_run": True, "since": _iso(requested)}
+        if last and now - _parse(last["started_at"]) < _cooldown():
+            return {"state": "cooldown", "can_run": False,
+                    "until": _iso(_parse(last["started_at"]) + _cooldown())}
+        return {"state": "idle", "can_run": True}
+
+    def request_run(self) -> dict:
+        """Ask the crawler service to start a pass now. Raises CrawlerBusy if it can't be asked."""
+        data = self.build()   # raises StatUnavailable when the crawler's database isn't there
+        control = data["control"]
+        if not control["can_run"]:
+            raise CrawlerBusy({
+                "running": "The crawler is already running.",
+                "requested": "A run was just requested — the crawler starts it within a few seconds.",
+                "cooldown": "The crawler ran less than "
+                            f"{int(_cooldown().total_seconds() // 60)} minutes ago — try again later.",
+            }.get(control["state"], "The crawler can't be started right now."))
+        path = self._request_path()
+        tmp = path.with_name(path.name + ".tmp")
+        try:
+            tmp.write_text(json.dumps({"requested_at": _iso(self._clock()), "by": "my-stats"}))
+            tmp.replace(path)    # appears whole, never half-written
+        except OSError as e:
+            raise StatUnavailable(f"Could not write the run request {path}: {e}") from e
+        return {"state": "requested", "can_run": False, "since": _iso(self._clock())}
 
     @staticmethod
     def _describe(run: dict) -> str:

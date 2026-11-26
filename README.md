@@ -77,6 +77,18 @@ the same `seen.db` (`PROPERTIES_DB`), opened **read-only**:
 - recent passes: start time, duration, status, found, new, and found per site (10 shown,
   the rest of the last 60 behind "Show earlier passes")
 
+**Run crawler now** (top of the section) starts a pass outside the schedule. my-stats
+can't start processes for uk-agents, so it writes the crawler's request file (`run-now`
+next to `seen.db`, or `CRAWLER_REQUEST_FILE`) and the running crawler service starts a pass
+within a second; the page then refreshes every 5 s until the pass is done. This file is the
+only thing my-stats writes for the crawler. The button is disabled while a pass runs, while
+a request waits, and for `CRAWLER_REQUEST_COOLDOWN_MINUTES` (15, the crawler's own setting
+and default) after a pass started. A request nobody picks up within 2 minutes means the
+crawler service isn't running: the page says so. `POST /api/crawler/run` needs the header
+`X-Requested-With: my-stats` (the page sends it), so another site can't start the crawler;
+it answers 409 when the crawler is busy or cooling down. Passes started this way are
+labelled *Run now* in the table (*Manual* for `--once`).
+
 A pass still `running` after 6 hours is shown as *Never finished* (its process died).
 The tables (`crawl_runs`, `crawl_run_sites`) are described in uk-agents
 `property_crawler/README.md` → "Crawl history". Until the crawler has been updated and run
