@@ -1,0 +1,20 @@
+# systemd user unit — keeps deployment/deploy.sh running (and so the app) across
+# crashes and reboots. Assumes the repository is at ~/apps/my-stats.
+# Install steps: deployment/README.md.
+
+[Unit]
+Description=my-stats dashboard (uvicorn on 172.17.0.1:8093, follows main)
+# The app listens on docker0, which exists once Docker is up
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/apps/my-stats
+ExecStart=%h/apps/my-stats/deployment/deploy.sh
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=10
+TimeoutStopSec=40
+
+[Install]
+WantedBy=default.target

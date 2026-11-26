@@ -90,8 +90,9 @@ A stat whose payload has `"view": "<name>"` is drawn by `VIEWS[name]` in
 1. Create `app/stats/<name>.py` with a subclass of `Stat` (see `app/stats/base.py`
    for the payload: `tiles`, `charts` of kind `bar` / `hbar`, `note`).
 2. Register an instance in `REGISTRY` in `app/stats/__init__.py`.
-3. Add a test in `tests/`. If the stat needs host data, mount it in
-   `docker-compose.yml` and pass its path through an env var.
+3. Add a test in `tests/`. If the stat needs host data, read its path from an env var
+   with a default under `~` (like `EXPENSES_DB`); set it in
+   `deployment/my-stats.service` when the default doesn't fit.
 
 The page renders any registered stat automatically. Raise `StatUnavailable("…")`
 when the source is missing: that section shows the message, the rest still loads.
@@ -101,11 +102,12 @@ when the source is missing: that section shows the message, the rest still loads
 ```bash
 uv run uvicorn app.main:app --reload --port 8090   # local dev
 uv run pytest                                       # tests
-~/apps/deploy.sh my-stats                           # on the server: pull + rebuild
 ```
 
-Config lives in `.env` (copy `.env.example`, chmod 600; not committed).
+On the server it runs natively (no Docker) as the `my-stats` systemd user service, on
+`172.17.0.1:8093` behind Caddy. The service runs `deployment/deploy.sh`, which redeploys
+on every merge to `main` (tests, restart, health check, rollback): see
+[deployment/README.md](deployment/README.md).
 
-On the server, `docker-compose.yml` mounts the crawler's data folder
-(`CRAWLER_DATA_DIR`, default `/home/uk/.local/share/property-crawler`) next to the
-expense ledger.
+Data paths: `EXPENSES_DB` (default `~/.local/share/uk-agents/expenses/expenses.db`) and
+`PROPERTIES_DB` (default `~/.local/share/property-crawler/seen.db`), both opened read-only.
