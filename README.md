@@ -17,7 +17,7 @@ One tab per stat module (`#expenses`, …), then embedded apps (`EMBEDS` in
 | Tab | Path | App |
 |---|---|---|
 | System (`#system`) | `/system/` | [sysdash](../../sysdash), native on :8087; listens on docker0 `172.17.0.1` for this (`SYSDASH_EXTRA_HOSTS` in its systemd unit) |
-| Agents (`#agents`) | `/agents/` | uk-agents Streamlit UI, native on :8501 (systemd user service `uk-agents`) |
+| Agents (chat bubble, bottom right; old `#agents` links open it) | `/agents/` | uk-agents Streamlit UI, native on :8501 (systemd user service `uk-agents`) |
 | Fill & Sign | https://pdf.kamtechsolutions.eu | external: the link goes to the site (↗) |
 | InvoMail | https://invo.kamtechsolutions.eu | external: the link goes to the site (↗), behind Cloudflare Access |
 
