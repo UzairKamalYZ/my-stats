@@ -278,7 +278,8 @@ section.stat > .desc { color: var(--ink-2); font-size: 13px; margin: 2px 0 18px;
 .tip {
   position: absolute; pointer-events: none; background: var(--surface); color: var(--ink-1);
   border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px;
-  box-shadow: var(--shadow); white-space: nowrap; transform: translate(-50%, -100%);
+  box-shadow: var(--shadow); transform: translate(-50%, -100%);
+  width: max-content; max-width: 100%;   /* never wider than the chart (phones) */
   display: none; z-index: 2;
 }
 .tip b { font-weight: 600; }
@@ -328,7 +329,17 @@ td.num, th.num { text-align: right; }
   .cw-sites .track { grid-column: 1 / -1; margin-bottom: 8px; }
   .cw-sites .val small { display: block; }
   .cw-sites .val { align-self: end; }
-  .cw-table td.sites { min-width: 260px; }
+  /* Recent passes: each row becomes a small card, so the table never scrolls sideways */
+  .cw-table, .cw-table tbody { display: block; width: 100%; }
+  .cw-table thead { display: none; }
+  .cw-table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .cw-table td { display: block; padding: 0; border: 0; text-align: left; }
+  .cw-table td:first-child { flex: 1 1 auto; font-weight: 600; }
+  .cw-table td.status { order: 1; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .cw-table td.found { order: 2; } .cw-table td.new { order: 3; } .cw-table td.took { order: 4; }
+  .cw-table td[data-label]::before { content: attr(data-label) " "; color: var(--ink-2); }
+  .cw-table td.sites { order: 5; flex: 1 1 100%; min-width: 0; }
+  .cw-table .site-n { margin-right: 10px; white-space: nowrap; }
 }
 .cw-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -6px 0 18px; }
 .cw-run .btn-run {
@@ -345,7 +356,7 @@ td.num, th.num { text-align: right; }
 @keyframes cw-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cw-run .spin { animation: none; } }
 .trig { color: var(--ink-2); font-size: 11px; background: var(--soft); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
-.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; white-space: normal; }
 /* Properties: listing browser (filters + cards) under the stat's tiles */
 .pb-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; }
@@ -876,10 +887,10 @@ function cTableHtml(d) {
   if (!d.runs.length) return "";
   const row = run => `<tr>
     <td>${esc(longTimeFmt.format(new Date(run.started_at)))}${C_TRIGGER[run.trigger] ? `<span class="trig">${C_TRIGGER[run.trigger]}</span>` : ""}</td>
-    <td class="num">${esc(cDur(run.duration_s))}</td>
-    <td>${cStatus(run.status)}${run.error ? ` <span class="detail">${esc(run.error)}</span>` : ""}</td>
-    <td class="num"><b>${intFmt.format(run.found)}</b></td>
-    <td class="num">${intFmt.format(run.new)}</td>
+    <td class="num took" data-label="Took">${esc(cDur(run.duration_s))}</td>
+    <td class="status">${cStatus(run.status)}${run.error ? ` <span class="detail">${esc(run.error)}</span>` : ""}</td>
+    <td class="num found" data-label="Found"><b>${intFmt.format(run.found)}</b></td>
+    <td class="num new" data-label="New">${intFmt.format(run.new)}</td>
     <td class="sites">${run.sites.map(x => `<span class="site-n" title="${esc(x.detail || "")}">${cSwatch(d, x.site)}${esc(x.site)}: ${intFmt.format(x.found)}${x.status !== "ok" ? " " + cStatus(x.status) : ""}</span>`).join("") || "—"}</td>
   </tr>`;
   const runs = [...d.runs].reverse(), FIRST = 10;
