@@ -128,18 +128,21 @@ body {
 }
 .site-nav a:hover, .site-nav a.active { background: var(--soft); color: var(--ink-1); }
 .actions { display: flex; align-items: center; gap: 12px; justify-self: end; }
-.btn-primary { display: inline-flex; align-items: center; gap: 6px; }
-.btn-primary svg { width: 16px; height: 16px; }
 .meta { color: var(--muted); font-size: 12px; }
-.btn-primary {
-  font: 500 14px var(--font-sans); color: var(--on-primary); background: var(--primary);
-  border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer;
-  box-shadow: var(--shadow); transition: transform .15s;
-}
-@media (hover: hover) { .btn-primary:hover { transform: translateY(-2px); } }
-.btn-primary.spinning svg { animation: spin .8s linear infinite; }
-.btn-primary:disabled { cursor: progress; opacity: .85; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Pull to refresh (touch): this replaces the browser's own pull-to-reload */
+html { overscroll-behavior-y: contain; }
+.ptr {
+  position: fixed; z-index: 49; left: 50%; top: calc(var(--header-h) - 44px);
+  width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; pointer-events: none;
+  display: grid; place-items: center; background: var(--surface); color: var(--ink-2);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(var(--ptr-y, 0px));
+}
+.ptr svg { width: 20px; height: 20px; transform: rotate(var(--ptr-rot, 0deg)); }
+.ptr.ready, .ptr.loading { color: var(--primary); }
+.ptr.snap { transition: transform .25s ease, opacity .25s ease; }
+.ptr.loading svg { animation: spin .8s linear infinite; }
 /* Menu button: only shown on phones, where the tabs collapse into a dropdown */
 .menu-btn {
   display: none; align-items: center; gap: 6px; font: 500 14px var(--font-sans); color: var(--ink-1);
@@ -151,7 +154,7 @@ body {
 .menu-btn[aria-expanded="true"] .bar-mid { opacity: 0; }
 .menu-btn[aria-expanded="true"] .bar-bot { transform: translateY(-5px) rotate(-45deg); }
 .menu-label { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btn-primary:focus-visible, .menu-btn:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.menu-btn:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 1024px) { .meta { display: none; } }
 @media (max-width: 760px) {
   .site-header .container {
@@ -174,16 +177,13 @@ body {
   .site-nav.more-left, .site-nav.more-right { -webkit-mask-image: none; mask-image: none; }
   .site-nav.open { display: flex; }
   .site-nav a, .site-nav a.ext { display: flex; padding: 12px 14px; font-size: 15px; }
-  .btn-primary { padding: 8px 12px; }
 }
 @media (max-width: 380px) {
   .brand .app { display: none; }
-  .btn-primary .label { display: none; }    /* icon-only Refresh on the smallest phones */
 }
 /* Bigger tap targets on touch screens */
 @media (pointer: coarse) {
   .site-nav a { padding: 10px 14px; min-height: 44px; display: inline-flex; align-items: center; }
-  .btn-primary { min-height: 40px; }
   summary { padding: 8px 0; }
 }
 
@@ -499,7 +499,6 @@ td.num, th.num { text-align: right; }
     <div class="actions">
       <span class="meta" id="updated"></span>
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="menu-label" id="menu-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="bar-top" d="M4 7h16"/><path class="bar-mid" d="M4 12h16"/><path class="bar-bot" d="M4 17h16"/></svg></button>
-      <button class="btn-primary" id="refresh" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="label">Refresh</span></button>
     </div>
   </div>
 </header>
@@ -512,6 +511,7 @@ td.num, th.num { text-align: right; }
 </section>
 <main id="main" class="container"></main>
 <div id="embeds"></div>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
 <button class="chat-fab" id="chat-fab" type="button" aria-label="Open agents chat" aria-expanded="false" aria-controls="chat-panel">
   <svg class="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></svg>
   <svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -1231,7 +1231,6 @@ function showTab() {
   document.getElementById("home").hidden = !home;
   document.getElementById("main").hidden = !!embed || home;
   document.querySelector(".meta").style.visibility = embed ? "hidden" : "";
-  document.getElementById("refresh").hidden = !!embed;
   for (const e of EMBEDS.filter(e => !e.external)) {
     const f = document.getElementById("panel-" + e.id);
     f.hidden = e !== embed;
@@ -1276,12 +1275,42 @@ async function chatStatus() {
 addEmbedTabs();
 greet();
 showTab();
-document.getElementById("refresh").addEventListener("click", async e => {
-  const btn = e.currentTarget;
-  btn.classList.add("spinning"); btn.disabled = true;
-  try { await Promise.all([load(), new Promise(r => setTimeout(r, 500))]); }
-  finally { btn.classList.remove("spinning"); btn.disabled = false; }
-});
+// Pull to refresh (touch screens): drag down from the top of the page to reload the data.
+// Not on embedded apps (their iframe gets the touches) or while the chat or menu is open.
+const ptr = document.getElementById("ptr");
+const PTR_GO = 70, PTR_MAX = 120;
+let ptrStart = null, ptrDist = 0, ptrBusy = false;
+function ptrSet(dist, snap) {
+  ptr.classList.toggle("snap", snap);
+  ptr.classList.toggle("ready", dist >= PTR_GO);
+  ptr.style.setProperty("--ptr-y", dist + "px");
+  ptr.style.setProperty("--ptr-rot", Math.round(dist / PTR_GO * 270) + "deg");
+  ptr.style.opacity = Math.min(1, dist / 40);
+}
+const ptrCan = () => !ptrBusy && window.scrollY <= 0 && chatPanel.hidden && !navEl.classList.contains("open")
+  && !(document.getElementById("main").hidden && document.getElementById("home").hidden);
+document.addEventListener("touchstart", e => {
+  ptrStart = e.touches.length === 1 && ptrCan() ? e.touches[0].clientY : null;
+  ptrDist = 0;
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (ptrStart == null) return;
+  const dy = e.touches[0].clientY - ptrStart;
+  if (dy <= 0 || window.scrollY > 0) { if (ptrDist) ptrSet(0, true); ptrDist = 0; return; }
+  ptrDist = Math.min(PTR_MAX, dy * 0.5);    // resistance: the indicator moves half as far as the finger
+  ptrSet(ptrDist, false);
+}, { passive: true });
+async function ptrEnd() {
+  if (ptrStart == null) return;
+  ptrStart = null;
+  if (ptrDist < PTR_GO) { ptrSet(0, true); ptrDist = 0; return; }
+  ptrDist = 0; ptrBusy = true;
+  ptrSet(56, true); ptr.classList.add("loading");
+  try { await Promise.all([load(), new Promise(r => setTimeout(r, 600))]); }
+  finally { ptr.classList.remove("loading"); ptrSet(0, true); ptrBusy = false; }
+}
+document.addEventListener("touchend", ptrEnd);
+document.addEventListener("touchcancel", ptrEnd);
 load();
 setInterval(load, REFRESH_MS);
 </script>

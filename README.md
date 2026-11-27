@@ -6,7 +6,7 @@ uk-agents property crawler found, and **Crawler**, the crawler's own history.
 
 - Live: `http://<this-machine>:8081` (via Caddy in `~/apps/proxy`)
 - Stack: FastAPI + a single static page (no JS libraries, hand-drawn SVG charts,
-  light/dark), refreshes every 60 s.
+  light/dark), refreshes every 60 s; on touch screens, pull down from the top to refresh.
 
 ## Tabs
 
