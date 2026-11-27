@@ -91,7 +91,8 @@ def healthz() -> dict:
 
 @app.get("/")
 def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+    # no-cache: the browser revalidates (ETag → 304) every load, so a deploy shows up at once
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 # Home-screen app ("Add to Home Screen"): manifest and icons live at the site root, where
