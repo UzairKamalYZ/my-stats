@@ -20,6 +20,7 @@ One tab per stat module (`#expenses`, …), then embedded apps (`EMBEDS` in
 | Agents (chat bubble, bottom right; old `#agents` links open it) | `/agents/` | uk-agents Streamlit UI, native on :8501 (systemd user service `uk-agents`) |
 | Fill & Sign | https://pdf.kamtechsolutions.eu | external: the link goes to the site (↗) |
 | InvoMail | https://invo.kamtechsolutions.eu | external: the link goes to the site (↗), behind Cloudflare Access |
+| FindMyCoach | https://coach.kamtechsolutions.eu | external: the link goes to the site (↗) |
 
 External apps (`external: true`) need only the `EMBEDS` entry. For an app on this host: a `handle_path /<name>/*` block in the Caddyfile (restart Caddy, the file is
 bind-mounted) and one entry in `EMBEDS`. The app must use relative URLs to work under a prefix.
