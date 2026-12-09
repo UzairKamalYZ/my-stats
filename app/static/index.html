@@ -1015,7 +1015,7 @@ function renderCrawlerView(sec, d) {
   sec.innerHTML = `<h2>${esc(d.title)}</h2><div class="desc">${esc(d.description)}</div>
     <div class="cw-run">${cRunHtml(d.control)}</div>
     <div class="tiles cw-tiles">${tilesHtml(d.tiles || [])}</div>
-    <div class="cw-block"><h3>Listings found per pass</h3>
+    <div class="cw-block"><h3>${esc(d.chart_title || "Listings found per pass")}</h3>
       ${d.sites.length > 1 ? `<div class="legend">${d.sites.map(x => `<span>${cSwatch(d, x)}${esc(x)}</span>`).join("")}</div>` : ""}
       <div class="plot" data-runs></div></div>
     <div class="cw-block"><h3>Per site · last ${d.window_days} days</h3>${cSitesHtml(d)}</div>

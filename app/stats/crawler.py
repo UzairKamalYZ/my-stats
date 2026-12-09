@@ -54,6 +54,7 @@ class CrawlerStat(Stat):
     found_label = "Found last pass"
     new_label = "New listings"
     new_word = "new"
+    chart_title = "Listings found per pass"
     note = "Times in your local time zone. Found = listings on the pages read; new = never seen before."
 
     def __init__(self, db_path: Path | None = None, now: datetime | None = None,
@@ -164,6 +165,7 @@ class CrawlerStat(Stat):
             "per_site": per_site,
             "window_days": SITE_WINDOW_DAYS,
             "note": self.note,
+            "chart_title": self.chart_title,
         }
 
     # --- run now ---------------------------------------------------------------

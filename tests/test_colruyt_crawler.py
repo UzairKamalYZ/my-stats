@@ -79,3 +79,7 @@ def test_api_lists_it_and_runs_it_by_id(db, monkeypatch):
     assert r.status_code == 200 and r.json()["control"]["state"] == "requested"
     assert (db.parent / "run-now").exists()
     assert client.post("/api/stats/expenses/run", headers={"X-Requested-With": "my-stats"}).status_code == 404
+
+
+def test_chart_title_speaks_of_prices(db):
+    assert ColruytCrawlerStat(db, now=NOW).build()["chart_title"] == "Prices found per pass"

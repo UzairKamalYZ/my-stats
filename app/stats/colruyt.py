@@ -25,6 +25,7 @@ class ColruytCrawlerStat(CrawlerStat):
     found_label = "Prices last pass"
     new_label = "Price changes"
     new_word = "changed"
+    chart_title = "Prices found per pass"
     note = ("Times in your local time zone. Found = prices Colruyt returned for your products; "
             "new = price or promo changes. When Colruyt refuses requests the pass stops and waits.")
 
