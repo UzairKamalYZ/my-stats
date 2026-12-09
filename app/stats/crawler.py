@@ -29,9 +29,9 @@ STALE_RUNNING = timedelta(hours=6)   # a pass "running" longer than this died wi
 PICKUP_GRACE = timedelta(minutes=2)  # a request still waiting after this: the crawler isn't running
 
 
-def _cooldown() -> timedelta:
+def _cooldown(env: str = "CRAWLER_REQUEST_COOLDOWN_MINUTES") -> timedelta:
     # Same setting name and default as the crawler's own (CRAWLER_REQUEST_COOLDOWN_MINUTES)
-    return timedelta(minutes=int(os.environ.get("CRAWLER_REQUEST_COOLDOWN_MINUTES") or 15))
+    return timedelta(minutes=int(os.environ.get(env) or 15))
 
 
 class CrawlerBusy(Exception):
@@ -43,9 +43,18 @@ def _parse(ts: str | None) -> datetime | None:
 
 
 class CrawlerStat(Stat):
+    """A crawler that records its passes in crawl_runs / crawl_run_sites and takes a ``run-now`` file.
+    Subclasses (e.g. the Colruyt price crawler) only change where its database is and the wording."""
     id = "crawler"
     title = "Crawler"
     description = "When the property crawler ran and how many listings it found on each site"
+    crawler_name = "property crawler"
+    request_env = "CRAWLER_REQUEST_FILE"
+    cooldown_env = "CRAWLER_REQUEST_COOLDOWN_MINUTES"
+    found_label = "Found last pass"
+    new_label = "New listings"
+    new_word = "new"
+    note = "Times in your local time zone. Found = listings on the pages read; new = never seen before."
 
     def __init__(self, db_path: Path | None = None, now: datetime | None = None,
                  request_file: Path | None = None):
@@ -53,31 +62,37 @@ class CrawlerStat(Stat):
         self._now = now
         self._request_file = request_file
 
+    def _default_db(self) -> Path:
+        return _db_path()
+
+    def _db(self) -> Path:
+        return self._db_path or self._default_db()
+
     def _request_path(self) -> Path:
         if self._request_file:
             return self._request_file
-        if os.environ.get("CRAWLER_REQUEST_FILE"):
-            return Path(os.environ["CRAWLER_REQUEST_FILE"]).expanduser()
-        return (self._db_path or _db_path()).parent / "run-now"
+        if os.environ.get(self.request_env):
+            return Path(os.environ[self.request_env]).expanduser()
+        return self._db().parent / "run-now"
 
     def _clock(self) -> datetime:
         return self._now or datetime.now(timezone.utc)
 
     def _connect(self) -> sqlite3.Connection:
-        path = self._db_path or _db_path()
+        path = self._db()
         if not path.exists():
-            raise StatUnavailable(f"Property crawler database not found at {path}")
+            raise StatUnavailable(f"{self.crawler_name.capitalize()} database not found at {path}")
         conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)   # never write to it
         conn.row_factory = sqlite3.Row
         try:
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         except sqlite3.Error as e:
             conn.close()
-            raise StatUnavailable(f"Could not read the property crawler database: {e}") from e
+            raise StatUnavailable(f"Could not read the {self.crawler_name} database: {e}") from e
         if not {"crawl_runs", "crawl_run_sites"} <= tables:
             conn.close()
-            raise StatUnavailable("The property crawler doesn't record its passes yet — "
-                                  "update uk-agents and let the crawler run once.")
+            raise StatUnavailable(f"The {self.crawler_name} doesn't record its passes yet — "
+                                  "update it and let it run once.")
         return conn
 
     def build(self) -> dict:
@@ -114,7 +129,7 @@ class CrawlerStat(Stat):
                     "SELECT COALESCE(SUM(s.new), 0) FROM crawl_run_sites s JOIN crawl_runs r ON r.id = s.run_id "
                     "WHERE r.started_at >= ?", (_iso(now - timedelta(days=7)),)).fetchone()[0]
         except sqlite3.Error as e:
-            raise StatUnavailable(f"Could not read the property crawler database: {e}") from e
+            raise StatUnavailable(f"Could not read the {self.crawler_name} database: {e}") from e
 
         for run in runs:
             run["sites"] = by_run.get(run["id"], [])
@@ -133,9 +148,9 @@ class CrawlerStat(Stat):
         tiles = [
             {"label": "Last pass", "value": last["started_at"] if last else "Never", "format": "time" if last else "text",
              "note": self._describe(last) if last else "The crawler hasn't run since it started recording passes"},
-            {"label": "Found last pass", "value": last["found"] if last else 0, "format": "int",
-             "note": f"{last['new']} new" if last else None},
-            {"label": "New listings · 7 days", "value": week, "format": "int", "note": None},
+            {"label": self.found_label, "value": last["found"] if last else 0, "format": "int",
+             "note": f"{last['new']} {self.new_word}" if last else None},
+            {"label": f"{self.new_label} · 7 days", "value": week, "format": "int", "note": None},
             {"label": f"Passes · {SITE_WINDOW_DAYS} days", "value": window["passes"] or 0, "format": "int",
              "note": f"{window['failed']} failed" if window["failed"] else "none failed"},
         ]
@@ -148,8 +163,7 @@ class CrawlerStat(Stat):
             "runs": runs,
             "per_site": per_site,
             "window_days": SITE_WINDOW_DAYS,
-            "note": "Times in your local time zone. Found = listings on the pages read; "
-                    "new = never seen before.",
+            "note": self.note,
         }
 
     # --- run now ---------------------------------------------------------------
@@ -168,9 +182,9 @@ class CrawlerStat(Stat):
             if now - requested < PICKUP_GRACE:
                 return {"state": "requested", "can_run": False, "since": _iso(requested)}
             return {"state": "not_picked_up", "can_run": True, "since": _iso(requested)}
-        if last and now - _parse(last["started_at"]) < _cooldown():
+        if last and now - _parse(last["started_at"]) < _cooldown(self.cooldown_env):
             return {"state": "cooldown", "can_run": False,
-                    "until": _iso(_parse(last["started_at"]) + _cooldown())}
+                    "until": _iso(_parse(last["started_at"]) + _cooldown(self.cooldown_env))}
         return {"state": "idle", "can_run": True}
 
     def request_run(self) -> dict:
@@ -182,7 +196,7 @@ class CrawlerStat(Stat):
                 "running": "The crawler is already running.",
                 "requested": "A run was just requested — the crawler starts it within a few seconds.",
                 "cooldown": "The crawler ran less than "
-                            f"{int(_cooldown().total_seconds() // 60)} minutes ago — try again later.",
+                            f"{int(_cooldown(self.cooldown_env).total_seconds() // 60)} minutes ago — try again later.",
             }.get(control["state"], "The crawler can't be started right now."))
         path = self._request_path()
         tmp = path.with_name(path.name + ".tmp")

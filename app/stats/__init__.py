@@ -10,6 +10,7 @@ needs no HTML/JS changes. See ``base.py`` for the payload shape.
 """
 
 from .base import Stat
+from .colruyt import ColruytCrawlerStat
 from .crawler import CrawlerStat
 from .expenses import ExpensesStat
 from .properties import PropertiesStat
@@ -18,6 +19,7 @@ REGISTRY: list[Stat] = [
     ExpensesStat(),
     PropertiesStat(),
     CrawlerStat(),
+    ColruytCrawlerStat(),
 ]
 
 __all__ = ["REGISTRY", "Stat"]

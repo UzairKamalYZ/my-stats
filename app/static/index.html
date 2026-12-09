@@ -990,13 +990,14 @@ function cRunHtml(c) {
     <span class="msg ${cls}" role="status" aria-live="polite">${esc(msg)}</span>`;
 }
 async function cReload(sec) {
-  try { renderStat(sec, await (await fetch("api/stats/crawler", { cache: "no-store" })).json()); } catch {}
+  // sec.id is "stat-<id>": the property crawler or the Colruyt price crawler
+  try { renderStat(sec, await (await fetch(`api/stats/${sec.id.slice(5)}`, { cache: "no-store" })).json()); } catch {}
 }
 async function cRequestRun(sec, btn) {
   btn.disabled = true;
   const msg = sec.querySelector(".cw-run .msg");
   try {
-    const r = await fetch("api/crawler/run", { method: "POST", headers: { "X-Requested-With": "my-stats" } });
+    const r = await fetch(`api/stats/${sec.id.slice(5)}/run`, { method: "POST", headers: { "X-Requested-With": "my-stats" } });
     if (!r.ok) {
       const body = await r.json().catch(() => ({}));
       msg.className = "msg bad"; msg.textContent = body.detail || "Couldn't start the crawler.";

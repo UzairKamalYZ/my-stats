@@ -97,6 +97,21 @@ The tables (`crawl_runs`, `crawl_run_sites`) are described in uk-agents
 `property_crawler/README.md` → "Crawl history". Until the crawler has been updated and run
 once, the section says so.
 
+## Colruyt prices
+
+`#colruyt-crawler`: the same view for the [colruyt-intel](https://github.com/UzairKamalYZ/my-colryut)
+nightly price crawler, from its database (`COLRUYT_DB`, default
+`~/.local/share/colruyt-intel/colruyt.db`), opened **read-only**. colruyt-intel writes the same
+`crawl_runs` / `crawl_run_sites` tables; per pass *found* = prices Colruyt returned for your
+products, *new* = price or promo changes, and the site is `colruyt-<store>`.
+
+**Run crawler now** works exactly like the property crawler's: it writes `run-now` next to the
+database (or `COLRUYT_REQUEST_FILE`), the running colruyt-intel app starts a pass within a second,
+and the button waits out `COLRUYT_REQUEST_COOLDOWN_MINUTES` (15, the app's own cooldown). A pass
+Colruyt refuses shows as *stopped early* with the site *blocked*; the app then backs off by itself.
+Every crawler section posts to `POST /api/stats/<id>/run` (same header rule; `/api/crawler/run`
+still works for the property crawler).
+
 A stat whose payload has `"view": "<name>"` is drawn by `VIEWS[name]` in
 `index.html` instead of the generic tiles + charts.
 

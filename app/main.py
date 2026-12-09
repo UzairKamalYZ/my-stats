@@ -84,6 +84,22 @@ def run_crawler(x_requested_with: str | None = Header(None)) -> dict:
         raise HTTPException(503, str(e))
 
 
+@app.post("/api/stats/{stat_id}/run")
+def run_stat_crawler(stat_id: str, x_requested_with: str | None = Header(None)) -> dict:
+    """"Run crawler now" for any crawler section (property crawler, Colruyt prices)."""
+    if x_requested_with != "my-stats":
+        raise HTTPException(403, "Missing X-Requested-With: my-stats")
+    stat = _BY_ID.get(stat_id)
+    if not isinstance(stat, CrawlerStat):
+        raise HTTPException(404, f"{stat_id!r} is not a crawler")
+    try:
+        return {"ok": True, "control": stat.request_run()}
+    except CrawlerBusy as e:
+        raise HTTPException(409, str(e))
+    except StatUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.get("/healthz")
 def healthz() -> dict:
     return {"ok": True}
