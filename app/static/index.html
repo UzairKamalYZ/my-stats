@@ -221,19 +221,18 @@ html { overscroll-behavior-y: contain; }
 }
 .card .go svg { width: 16px; height: 16px; }
 @media (hover: hover) { .card:hover .go { color: var(--primary); gap: 8px; } }
-/* Phones: compact cards — icon on the left, text and preview stacked beside it */
+/* Phones: small tiles with just the icon and the name, three to a row, so the whole list fits without scrolling */
 @media (max-width: 560px) {
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .card {
-    min-height: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; row-gap: 8px;
-    padding: 16px;
+    min-height: 0; gap: 8px; align-items: center; justify-content: center; text-align: center;
+    padding: 14px 6px; border-radius: 14px;
   }
-  .card .icon { grid-row: span 2; }
-  .card .teaser { grid-column: 2; min-height: 0; }
-  .card .t-value { font-size: 18px; }
-  .card .go { top: 16px; right: 16px; font-size: 0; gap: 0; }   /* arrow only */
-  .card .go svg { width: 18px; height: 18px; }
-  .card .card-title { padding-right: 28px; }
+  .card .card-title { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+  .card .card-desc, .card .teaser { display: none; }
+  .card .go { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* kept for screen readers */
 }
+@media (max-width: 340px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Embedded tabs (other apps proxied by Caddy on this origin) fill the space under the header */
 /* External apps: links that take you to the other site, marked with ↗ in the nav and on their card */
 .site-nav a.ext { display: inline-flex; align-items: center; gap: 4px; }
